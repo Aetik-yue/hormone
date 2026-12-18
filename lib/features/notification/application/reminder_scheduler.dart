@@ -36,6 +36,7 @@ List<PendingReminder> computeReminders({
 }) {
   final horizonEnd = now.add(Duration(days: horizonDays));
   final reminders = <PendingReminder>[];
+  final scheduleStart = semester.scheduleStart(now);
   var id = 0;
 
   for (final course in courses) {
@@ -43,8 +44,10 @@ List<PendingReminder> computeReminders({
     if (clock == null) continue; // 无钟点信息的课（未填时间且节次未设置）不提醒
     final (hour, minute) = clock;
 
-    for (final week in course.weeks) {
-      final date = dateForWeekday(semester.startDate, week, course.dayOfWeek);
+    if (course.dayOfWeek < 1 || course.dayOfWeek > 7) continue;
+    for (final week in course.weeks.toSet()) {
+      if (week < 1 || week > semester.totalWeeks) continue;
+      final date = dateForWeekday(scheduleStart, week, course.dayOfWeek);
       final start = DateTime(date.year, date.month, date.day, hour, minute);
       final trigger = start.subtract(Duration(minutes: leadMinutes));
       if (trigger.isBefore(now) || trigger.isAfter(horizonEnd)) continue;
@@ -74,7 +77,7 @@ List<PendingReminder> computeReminders({
   if (parts.length != 2) return null;
   final h = int.tryParse(parts[0]);
   final m = int.tryParse(parts[1]);
-  if (h == null || m == null) return null;
+  if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) return null;
   return (h, m);
 }
 

@@ -38,4 +38,38 @@ class AppRelease {
       version > parseVersion(installedVersion);
 
   List<Uri> get downloadUrls => [apkUrl, ...fallbackUrls].toSet().toList();
+
+  /// 手动直连保留同一版本、大小和哈希，完全跳过第三方线路。
+  AppRelease? get githubOnly {
+    for (final url in downloadUrls) {
+      if (!isOfficialGitHubApk(url)) continue;
+      return AppRelease(
+        version: version,
+        tagName: tagName,
+        releaseName: releaseName,
+        notes: notes,
+        pageUrl: pageUrl,
+        apkUrl: url,
+        apkFileName: apkFileName,
+        apkSize: apkSize,
+        sha256: sha256,
+        publishedAt: publishedAt,
+      );
+    }
+    return null;
+  }
 }
+
+bool isOfficialGitHubApk(Uri url) =>
+    url.scheme == 'https' &&
+    url.host == 'github.com' &&
+    url.port == 443 &&
+    url.userInfo.isEmpty &&
+    !url.hasQuery &&
+    !url.hasFragment &&
+    url.pathSegments.length == 6 &&
+    url.pathSegments.take(4).join('/') ==
+        'Aetik-yue/hormone/releases/download' &&
+    url.pathSegments[4].isNotEmpty &&
+    url.pathSegments[5].endsWith('.apk') &&
+    !url.pathSegments.any((part) => part.contains('/') || part.contains(r'\'));

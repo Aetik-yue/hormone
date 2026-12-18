@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:hormone/core/models/semester.dart';
+import 'package:hormone/features/settings/application/section_times_provider.dart';
 import 'package:hormone/data/providers/database_providers.dart';
 import 'package:hormone/features/import/domain/import_course.dart';
 import 'package:hormone/features/import/data/ics_parser.dart';
@@ -205,6 +206,8 @@ class ImportNotifier extends StateNotifier<ImportState> {
           IcsCourseParser.parse(
             content,
             semesterStart: semester.startDate,
+            sectionStarts: _ref.read(sectionTimesProvider)
+                .map((key, time) => MapEntry(key, time.startTime)),
             totalWeeks: semester.totalWeeks,
           ),
           const <String>[],

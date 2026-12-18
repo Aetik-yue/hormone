@@ -38,8 +38,13 @@ class SemesterFormNotifier extends StateNotifier<Semester> {
 
   void setStartDate(DateTime d) => state = state.copyWith(startDate: d);
 
-  void setTotalWeeks(int w) =>
-      state = state.copyWith(totalWeeks: w.clamp(1, 30));
+  void setTotalWeeks(int w) {
+    final total = w.clamp(1, 30);
+    state = state.copyWith(
+      totalWeeks: total,
+      currentWeekOverride: state.currentWeekOverride?.clamp(1, total),
+    );
+  }
 
   void setCurrentWeekOverride(int? w) =>
       state = state.copyWith(currentWeekOverride: w);

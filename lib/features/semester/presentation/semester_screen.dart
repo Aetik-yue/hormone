@@ -91,12 +91,11 @@ class _SemesterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final week = computeCurrentWeek(semester.startDate, DateTime.now());
+    final week = semester.weekOn(DateTime.now());
     final weekLabel = week < 1
         ? '未开学'
         : (week > semester.totalWeeks ? '已结束' : '第 $week 周');
-    final end = semester.startDate
-        .add(Duration(days: semester.totalWeeks * 7 - 1));
+    final end = dateForWeekday(semester.startDate, semester.totalWeeks, 7);
     final range =
         '${DateFormat('yyyy-MM-dd').format(semester.startDate)} ~ ${DateFormat('yyyy-MM-dd').format(end)}';
 
@@ -120,8 +119,11 @@ class _SemesterCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(semester.name.isEmpty ? '未命名学期' : semester.name,
-                          style: theme.textTheme.titleMedium),
+                      Flexible(
+                        child: Text(semester.name.isEmpty ? '未命名学期' : semester.name,
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium),
+                      ),
                       if (isActive) ...[
                         const SizedBox(width: 8),
                         Container(

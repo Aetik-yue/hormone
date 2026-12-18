@@ -34,6 +34,7 @@ void main() {
       name: '测试学期',
       startDate: DateTime(2026, 8, 24),
       totalWeeks: 18,
+      currentWeekOverride: 3,
     );
     const course = Course(
       id: 'course',
@@ -63,6 +64,8 @@ void main() {
   testWidgets('主页顶栏使用紧凑高度并将低频操作收进更多菜单', (tester) async {
     await pumpSchedule(tester);
 
+    expect(tester.widget<PageView>(find.byType(PageView)).controller!.page, 2);
+    expect(find.text('本周'), findsOneWidget);
     expect(tester.getSize(find.byType(AppBar)).height, 52);
     expect(
       tester.getSize(find.byKey(const Key('schedule-week-selector'))).height,

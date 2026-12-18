@@ -1,45 +1,34 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:hormone/core/utils/week_calculator.dart';
-import 'package:hormone/data/providers/database_providers.dart';
-import 'package:hormone/data/repositories/semester_repository.dart';
+import 'package:hormone/features/semester/application/semester_providers.dart';
 
-/// 当前展示周（1-based）。首屏根据激活学期开学日期自动定位到「本周」，
-/// 用户手动切换后不再被自动覆盖，符合课表使用直觉。
-final selectedWeekProvider =
-    StateNotifierProvider<SelectedWeekNotifier, int>((ref) {
-  final repo = ref.watch(semesterRepositoryProvider);
-  return SelectedWeekNotifier(repo);
+/// 午夜或从后台返回时刷新，避免课表停留在昨天。
+final scheduleDateProvider = Provider<DateTime>((ref) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+});
+
+/// 仅当学期或当前教学周变化时重置分页，保留日常浏览位置。
+final selectedWeekProvider = StateNotifierProvider<SelectedWeekNotifier, int>((
+  ref,
+) {
+  final semester = ref.watch(
+    activeSemesterProvider.select((s) => s.valueOrNull),
+  );
+  final week = ref.watch(
+    scheduleDateProvider.select(
+      (today) => semester?.weekOn(today).clamp(1, semester.totalWeeks) ?? 1,
+    ),
+  );
+  return SelectedWeekNotifier(week);
 });
 
 class SelectedWeekNotifier extends StateNotifier<int> {
-  final SemesterRepository _repo;
-  bool _userChanged = false;
-
-  SelectedWeekNotifier(this._repo) : super(1) {
-    _init();
-  }
-
-  Future<void> _init() async {
-    try {
-      final semester = await _repo.getActiveSemester();
-      if (semester == null) return;
-      // 优先使用手动覆盖的当前周（调课/假期），否则按开学日期推算。
-      final computed = semester.currentWeekOverride ??
-          computeCurrentWeek(semester.startDate, DateTime.now());
-      final capped = computed < 1
-          ? 1
-          : (computed > semester.totalWeeks ? semester.totalWeeks : computed);
-      if (!_userChanged) state = capped;
-    } catch (_) {
-      // 数据库异常时保持默认第 1 周，避免首屏崩溃。
-    }
-  }
+  SelectedWeekNotifier(super.state);
 
   /// 手动跳转到指定周（用户操作或小组件深链）。
   /// 周次会被钳制到 [1, totalWeeks] 范围内。
   void goTo(int week, {int totalWeeks = 999}) {
-    _userChanged = true;
     final clamped = week < 1 ? 1 : (week > totalWeeks ? totalWeeks : week);
     state = clamped;
   }

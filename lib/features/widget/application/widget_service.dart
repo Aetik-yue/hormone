@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 
 import 'package:hormone/core/models/course.dart';
-import 'package:hormone/core/utils/week_calculator.dart';
 import 'package:hormone/data/providers/database_providers.dart';
 
 /// Android 桌面小组件的 Dart 桥接层。
@@ -65,12 +64,12 @@ class WidgetService {
       final all = await courseRepo.getCourses(semester.id);
 
       final now = DateTime.now();
-      final currentWeek = semester.currentWeekOverride ??
-          computeCurrentWeek(semester.startDate, now);
+      final currentWeek = semester.weekOn(now);
       final todayWeekday = now.weekday;
 
       final todayCourses = all
           .where((c) =>
+              currentWeek <= semester.totalWeeks &&
               c.dayOfWeek == todayWeekday && c.weeks.contains(currentWeek))
           .toList()
         ..sort((a, b) => a.startSection.compareTo(b.startSection));
@@ -84,7 +83,7 @@ class WidgetService {
               })
           .toList();
 
-      final title = currentWeek >= 1 ? '今天 · 第$currentWeek周' : '今天';
+      final title = currentWeek > semester.totalWeeks ? '今天 · 学期已结束' : currentWeek >= 1 ? '今天 · 第$currentWeek周' : '今天';
 
       await HomeWidget.saveWidgetData(_keyTitle, title);
       await HomeWidget.saveWidgetData(_keyCourses, jsonEncode(items));

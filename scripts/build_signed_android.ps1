@@ -1,7 +1,8 @@
 param(
     [string]$FlutterSdk = $env:FLUTTER_ROOT,
     [string]$SigningDirectory = (Join-Path $env:USERPROFILE '.android/hormone-release'),
-    [string]$UpdateBaseUrl = ''
+    [string]$UpdateBaseUrl = '',
+    [string]$GitHubProxyUrl = 'https://ghfast.top/'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -61,11 +62,11 @@ try {
         'x86_64' = 'android-x64'
     }
     foreach ($abi in $targets.Keys) {
-        & $dart $flutterTools build apk --release --no-pub "--target-platform=$($targets[$abi])" "--dart-define=HORMONE_UPDATE_BASE_URL=$UpdateBaseUrl"
+        & $dart $flutterTools build apk --release --no-pub "--target-platform=$($targets[$abi])" "--dart-define=HORMONE_UPDATE_BASE_URL=$UpdateBaseUrl" "--dart-define=HORMONE_GITHUB_PROXY_URL=$GitHubProxyUrl"
         if ($LASTEXITCODE -ne 0) { throw "Signed APK build failed: $abi" }
         Copy-Item -LiteralPath build/app/outputs/flutter-apk/app-release.apk -Destination (Join-Path $releaseDirectory "hormone-v$version-$abi.apk") -Force
     }
-    & $dart $flutterTools build appbundle --release --no-pub "--dart-define=HORMONE_UPDATE_BASE_URL=$UpdateBaseUrl"
+    & $dart $flutterTools build appbundle --release --no-pub "--dart-define=HORMONE_UPDATE_BASE_URL=$UpdateBaseUrl" "--dart-define=HORMONE_GITHUB_PROXY_URL=$GitHubProxyUrl"
     if ($LASTEXITCODE -ne 0) { throw 'Signed AAB build failed.' }
     Copy-Item -LiteralPath build/app/outputs/bundle/release/app-release.aab -Destination (Join-Path $releaseDirectory "hormone-v$version-android.aab") -Force
     & (Join-Path $PSScriptRoot 'verify_signed_apks.ps1') -ReleaseDirectory $releaseDirectory

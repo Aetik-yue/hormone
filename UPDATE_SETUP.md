@@ -2,7 +2,8 @@
 
 ## 当前行为
 
-- 未配置镜像时使用 GitHub Releases；优先读取接口内的 `digest`，缺少时兼容原有 `.sha256` 文件。
+- 未配置自有镜像时，从 GitHub Releases 获取版本与校验值；优先读取接口内的 `digest`，缺少时兼容原有 `.sha256` 文件。
+- APK 默认经 GHFast 公共中转下载，失败时回退 GitHub。更新弹窗提供“GitHub 直连”，可完全跳过加速源。配置自有镜像后，顺序是自有镜像 → 公共中转 → GitHub。
 - 根据 Dart VM 当前实际运行的 Android ABI 选择对应安装包；无法识别或该版本没有对应包时使用通用 APK。这样不会把其他架构的 APK 发给当前设备。
 - 配置镜像后，先请求镜像的 `latest.json`（5 秒超时），失败或清单无效时回退 GitHub API。
 - APK 优先从镜像下载，连接超时（15 秒）、连续 30 秒没有实际字节、HTTP 错误或完整性校验失败时尝试 GitHub 的同一文件。切换时重新下载，不跨源拼接部分文件。
@@ -34,7 +35,9 @@
 
 ## 接入自有下载源
 
-需要一个自己控制的 HTTPS 静态下载目录。URL 为公开信息，密钥只保存在发布环境中。未配置时无需存储账号，应用继续使用 GitHub。
+需要一个自己控制的 HTTPS 静态下载目录。URL 为公开信息，密钥只保存在发布环境中。未配置时无需存储账号，应用使用公共中转与 GitHub 回退。
+
+注意：不能假定新建对象存储桶的默认域名支持 APK。[腾讯云 COS 的默认域名限制](https://cloud.tencent.com/document/product/436/102489)明确禁止部分新桶通过默认域名下载 APK。需要自定义域名时，应先核实服务商要求；不愿注册域名或备案时，可先使用下述公共中转方案。
 
 目录示例：
 
@@ -77,6 +80,39 @@ powershell -NoProfile -File scripts/build_signed_android.ps1 -UpdateBaseUrl 'htt
 ```
 
 以上域名只是示例，不是已部署服务。首次启用本功能需要先把含新更新器的版本送到用户设备，之后的更新才会自动选择小包与镜像。旧版本仍按原逻辑下载通用包。
+
+## 不注册域名的过渡方案：公共下载中转
+
+当前选择 [GHFast](https://ghfast.top/) 中转公开的 GitHub Release APK。无需新建存储账号、域名或修改 DNS。它是第三方公共服务，没有为本项目承诺可用性；限速、缓存和网络变化都可能影响效果。服务商可以看到客户端 IP 和公开下载路径。
+
+只把本仓库的公开 APK URL 交给中转，带凭据、查询参数、其他仓库或其他域名的地址不会被转发。版本、文件大小和 SHA-256 仍由 GitHub 提供；启用自有镜像时沿用自有镜像的信任边界。不能把公共中转地址填入 `HORMONE_UPDATE_BASE_URL`，后者需要包含 `latest.json` 的自有目录。
+
+仓库 Actions Variable `HORMONE_GITHUB_PROXY_URL` 可替换中转 HTTPS 前缀，未设置时使用 `https://ghfast.top/`，设为 `off` 关闭公共中转。它与 S3 上传无关，不会触发云存储上传。配置在构建时生效；已安装版本不会因仓库变量变化而自动换线路，用户可随时在更新弹窗选择“GitHub 直连”。
+
+本地签名构建默认启用同一线路；关闭方式：
+
+```powershell
+powershell -NoProfile -File scripts/build_signed_android.ps1 -GitHubProxyUrl off
+```
+
+2026-09-12，本机对 v1.2.5 ARM64 APK 连续做三轮 4 MiB 样本对比（包含连接开销，交替请求顺序）：
+
+| 线路 | 第 1 轮 | 第 2 轮 | 第 3 轮 |
+|---|---|---|---|
+| GitHub | 7.047 秒 | 7.828 秒 | 连接失败，10.000 秒 |
+| GHFast | 2.828 秒 | 2.797 秒 | 2.687 秒 |
+
+两轮均成功的对比中，GHFast 样本耗时约为直连的 36%～40%。之后单独读取完整文件，30,569,891 字节用时 5.750 秒，SHA-256 为 `7f3e1bebe8f8c77d7bdf12e844a8f0dca96eaef2141937bfe7855af28fa1e2de`，与已发布 APK 一致。该结果仅代表测试时本机的实际网络路径，未证明全国运营商都能达到此速度；已有缓存也可能影响结果。
+
+复测任意候选线路：
+
+```powershell
+python scripts/benchmark_update_download.py --github-url 'https://github.com/Aetik-yue/hormone/releases/download/v1.2.5/hormone-v1.2.5-arm64-v8a.apk' --mirror-url 'https://ghfast.top/https://github.com/Aetik-yue/hormone/releases/download/v1.2.5/hormone-v1.2.5-arm64-v8a.apk' --rounds 3 --seconds 15 --sample-mib 4
+```
+
+工具只在内存中读取限量样本，不安装或保存 APK；`sample_complete` 仅表示样本读完，不能代替整包校验。时间限制在连接和每次读取时检查，单次阻塞读取可能使总耗时超过指定秒数。正式接入前仍需整包校验和目标手机网络验证。
+
+上述公共中转与手动直连功能需要发布包含本次代码的新版本后才会进入用户设备；已发布的 v1.2.5 不包含这次变更。
 
 ## 验证
 

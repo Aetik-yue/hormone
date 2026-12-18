@@ -23,6 +23,7 @@ class GitHubReleaseRepository {
   final http.Client _client;
   final String? _abi;
   final Uri? _mirrorBase;
+  final Uri? _proxyBase;
 
   GitHubReleaseRepository({
     http.Client? client,
@@ -30,9 +31,17 @@ class GitHubReleaseRepository {
     String updateBaseUrl = const String.fromEnvironment(
       'HORMONE_UPDATE_BASE_URL',
     ),
+    String githubProxyUrl = const String.fromEnvironment(
+      'HORMONE_GITHUB_PROXY_URL',
+      defaultValue: 'https://ghfast.top/',
+    ),
   }) : _client = client ?? http.Client(),
        _abi = abi ?? _currentAbi(),
-       _mirrorBase = _parseMirrorBase(updateBaseUrl);
+       _mirrorBase = _parseMirrorBase(updateBaseUrl),
+       _proxyBase =
+           githubProxyUrl.trim() == 'off'
+               ? null
+               : _parseMirrorBase(githubProxyUrl);
 
   Future<AppRelease> fetchLatestRelease() async {
     final mirror = _mirrorBase;
@@ -85,11 +94,18 @@ class GitHubReleaseRepository {
     final checksum =
         apk.sha256 ??
         await _fetchChecksum(_selectChecksum(assets, apk.name).url, apk.name);
-    final downloadUrl =
-        _mirrorBase?.resolve(
-          '${Uri.encodeComponent(tagName)}/${Uri.encodeComponent(apk.name)}',
-        ) ??
-        apk.url;
+    final proxy = _proxyBase;
+    // 第三方只中转本仓库的公开 APK；版本信息与哈希仍由原更新源提供。
+    final downloadUrls =
+        <Uri>{
+          if (_mirrorBase != null)
+            _mirrorBase.resolve(
+              '${Uri.encodeComponent(tagName)}/${Uri.encodeComponent(apk.name)}',
+            ),
+          if (proxy != null && isOfficialGitHubApk(apk.url))
+            Uri.parse('$proxy${apk.url}'),
+          apk.url,
+        }.toList();
 
     try {
       return AppRelease(
@@ -98,8 +114,8 @@ class GitHubReleaseRepository {
         releaseName: _optionalString(decoded['name']) ?? tagName,
         notes: _optionalString(decoded['body'])?.trim() ?? '',
         pageUrl: pageUrl,
-        apkUrl: downloadUrl,
-        fallbackUrls: downloadUrl == apk.url ? const [] : [apk.url],
+        apkUrl: downloadUrls.first,
+        fallbackUrls: downloadUrls.skip(1).toList(),
         apkFileName: apk.name,
         apkSize: apk.size,
         sha256: checksum,

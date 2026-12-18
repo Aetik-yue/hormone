@@ -19,6 +19,9 @@ Future<void> showAppUpdateDialog(
             final isDownloading = state.status == AppUpdateStatus.downloading;
             final isInstalling = state.status == AppUpdateStatus.installing;
             final failed = state.status == AppUpdateStatus.failed;
+            final hasAlternate =
+                activeRelease.downloadUrls.length > 1 &&
+                activeRelease.githubOnly != null;
 
             return PopScope(
               canPop: !isDownloading && !isInstalling,
@@ -68,6 +71,11 @@ Future<void> showAppUpdateDialog(
                             ),
                           ),
                         if (!isDownloading && !isInstalling) ...[
+                          if (hasAlternate)
+                            Text(
+                              '优先使用加速线路，可能由第三方提供；失败后自动回退。也可选择 GitHub 直连。',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           const SizedBox(height: 10),
                           Text(
                             '下载完成后会打开 Android 系统安装页；首次使用可能需要允许“安装未知来源应用”。',
@@ -104,6 +112,14 @@ Future<void> showAppUpdateDialog(
                             mode: LaunchMode.externalApplication,
                           ),
                       child: const Text('发布页面'),
+                    ),
+                  if (hasAlternate && !isDownloading && !isInstalling)
+                    TextButton(
+                      onPressed:
+                          () => dialogRef
+                              .read(appUpdateControllerProvider.notifier)
+                              .downloadAndInstall(githubDirect: true),
+                      child: const Text('GitHub 直连'),
                     ),
                   FilledButton.icon(
                     onPressed:

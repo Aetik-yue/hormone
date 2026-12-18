@@ -6,6 +6,7 @@ import 'package:hormone/core/models/course.dart';
 import 'package:hormone/core/utils/week_calculator.dart';
 import 'package:hormone/features/semester/application/semester_providers.dart';
 import 'package:hormone/features/settings/application/section_times_provider.dart';
+import '../application/schedule_providers.dart';
 import 'course_detail_sheet.dart';
 
 /// 每节高度（px）。16 节约 896px，超出屏幕时网格区可纵向滚动。
@@ -38,7 +39,7 @@ class WeekView extends ConsumerWidget {
     final coursesAsync = ref.watch(scheduleCoursesProvider);
     final sectionTimes = ref.watch(sectionTimesProvider);
     // 只取一次当前日期，避免多次 DateTime.now() 在午夜边界不一致。
-    final now = DateTime.now();
+    final now = ref.watch(scheduleDateProvider);
     final todayWeekday = now.weekday; // 1..7
     final maxSections = sectionTimes.length;
 
@@ -48,7 +49,7 @@ class WeekView extends ConsumerWidget {
 
     // 学期开学日期，用于推算选中周每天的实际日期。
     final semesterStart =
-        ref.watch(activeSemesterProvider).valueOrNull?.startDate;
+        ref.watch(activeSemesterProvider).valueOrNull?.scheduleStart(now);
     // 仅当查看的是当前周时，才高亮"今天"所在列（避免查看历史/未来周时
     // 误高亮某一天的日期）。currentWeek>0 防御开学前误判。
     final currentWeek =

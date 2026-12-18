@@ -8,7 +8,7 @@ import 'package:hormone/features/import/domain/import_course.dart';
 /// `VEVENT` + `RRULE:FREQ=WEEKLY`（含 `BYDAY` / `INTERVAL` / `COUNT` / `UNTIL`）。
 ///
 /// 时区说明（MVP 简化）：忽略 `TZID`，将时间按学校本地时间处理；UTC（`Z` 后缀）
-/// 直接按字面解析为本地时间。这对绝大多数「按本地上课时间导出」的课表足够。
+/// 转换为设备本地时间。
 class IcsCourseParser {
   static const _weekdayMap = {
     'MO': 1,
@@ -27,11 +27,13 @@ class IcsCourseParser {
     String ics, {
     required DateTime semesterStart,
     required int totalWeeks,
+    Map<int, String> sectionStarts = AppConstants.sectionStartTimes,
   }) {
     final blocks = _extractVevents(_unfold(ics));
     final result = <ImportCourse>[];
 
     for (final ev in blocks) {
+      if (ev['STATUS']?.toUpperCase() == 'CANCELLED') continue;
       final summary = _decode(ev['SUMMARY'] ?? '未命名课程');
       final location = _decode(ev['LOCATION']);
       final description = _decode(ev['DESCRIPTION']);
@@ -42,102 +44,110 @@ class IcsCourseParser {
       if (start == null) continue;
       final end = ev['DTEND'] != null ? _parseDateTime(ev['DTEND']!) : null;
 
-      final rrule = ev['RRULE'];
-      final interval = (_parseInterval(rrule) ?? 1).clamp(1, 52);
-      final count = _parseCount(rrule);
-      final until = _parseUntil(rrule);
-      final byDays = _parseByDays(rrule);
-
-      // 首次上课所处的教学周。早于开学或无意义则跳过。
-      final firstWeek = computeCurrentWeek(semesterStart, start);
-      if (firstWeek < 1) continue;
-
-      // 由 RRULE 推算所有上课周（每周一次，间隔 interval 周）。
-      final weeks = _expandWeeks(
-        firstWeek: firstWeek,
-        interval: interval,
-        count: count,
-        until: until,
-        semesterStart: semesterStart,
-        totalWeeks: totalWeeks,
-        firstOccurrence: start,
-      );
-      if (weeks.isEmpty) continue;
-
-      final startSection = _sectionFromTime(_hhmm(start));
-      final endSection = end != null
-          ? _sectionFromTime(_hhmm(end))
-          : startSection;
-      if (endSection < startSection) {
-        // 容错：结束节次低于开始节次时跳过该事件，避免污染其余解析。
+      if (end != null &&
+          (!end.isAfter(start) ||
+              end.day != start.day ||
+              end.month != start.month ||
+              end.year != start.year))
         continue;
-      }
-
-      // 默认按 DTSTART 的星期；若 RRULE 指定了 BYDAY 则按每个星期各生成一条。
-      final days = byDays.isNotEmpty ? byDays : [start.weekday];
-      for (final d in days) {
-        result.add(ImportCourse(
-          name: summary,
-          teacher: _extractTeacher(description),
-          location: location,
-          dayOfWeek: d,
-          startSection: startSection,
-          endSection: endSection,
-          startTime: _hhmm(start),
-          endTime: end != null ? _hhmm(end) : null,
-          weeks: weeks,
-          colorValue: _pickColor(result.length),
-          notes: _stripTeacher(description),
-          source: 'ics',
-        ));
+      final firstWeek = computeCurrentWeek(semesterStart, start);
+      if (firstWeek < 1 || firstWeek > totalWeeks) continue;
+      final occurrences = _occurrences(
+        start,
+        firstWeek,
+        totalWeeks,
+        ev['RRULE']?.toUpperCase(),
+        ev['EXDATE'],
+      );
+      final startSection = _section(start, sectionStarts);
+      final endSection =
+          end == null ? startSection : _section(end, sectionStarts, end: true);
+      if (endSection < startSection) continue;
+      final color = _pickColor(result.length);
+      for (final entry in occurrences.entries) {
+        result.add(
+          ImportCourse(
+            name: summary,
+            teacher: _extractTeacher(description),
+            location: location,
+            dayOfWeek: entry.key,
+            startSection: startSection,
+            endSection: endSection,
+            startTime: _hhmm(start),
+            endTime: end != null ? _hhmm(end) : null,
+            weeks: entry.value,
+            colorValue: color,
+            notes: _stripTeacher(description),
+            source: 'ics',
+          ),
+        );
       }
     }
     return result;
   }
 
-  // 工具：根据节次时间表把 "HH:MM" 反推到最接近的起始节次。
-  static int _sectionFromTime(String hhmm) {
-    final parts = hhmm.split(':');
-    if (parts.length != 2) return 1;
-    final mins = (int.tryParse(parts[0]) ?? 0) * 60 + (int.tryParse(parts[1]) ?? 0);
-    int best = 1;
-    final sorted = AppConstants.sectionStartTimes.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
-    for (final e in sorted) {
-      final sp = e.value.split(':');
-      final sm = (int.tryParse(sp[0]) ?? 0) * 60 + (int.tryParse(sp[1]) ?? 0);
-      if (sm <= mins) best = e.key;
+  // DTEND 为开区间，恰好在下一节开始时结束的课不占用下一节。
+  static int _section(
+    DateTime time,
+    Map<int, String> starts, {
+    bool end = false,
+  }) {
+    final clock = _hhmm(time);
+    var best = 1;
+    for (final entry in starts.entries) {
+      if (entry.value.isEmpty) continue;
+      final cmp = entry.value.compareTo(clock);
+      if (cmp < 0 || (cmp == 0 && (!end || time.second > 0))) {
+        if (entry.key > best) best = entry.key;
+      }
     }
     return best;
   }
 
-  /// 把重复事件展开为教学周列表。
-  static List<int> _expandWeeks({
-    required int firstWeek,
-    required int interval,
-    int? count,
-    DateTime? until,
-    required DateTime semesterStart,
-    required int totalWeeks,
-    required DateTime firstOccurrence,
-  }) {
-    final weeks = <int>[];
-    var w = firstWeek;
-    var k = 0;
-    while (w >= 1 && w <= totalWeeks) {
-      weeks.add(w);
-      k++;
-      if (count != null && k >= count) break;
-      if (until != null) {
-        // Compute the actual course date for the next occurrence,
-        // using the first occurrence as base (not semesterStart).
-        final nextDate =
-            firstOccurrence.add(Duration(days: k * interval * 7));
-        if (nextDate.isAfter(until)) break;
+  /// 按日期展开，再按星期聚合。COUNT 统计整个序列，排除日期不补课。
+  static Map<int, List<int>> _occurrences(
+    DateTime start,
+    int firstWeek,
+    int totalWeeks,
+    String? rule,
+    String? exclusions,
+  ) {
+    final weekly = rule != null && rule.split(';').contains('FREQ=WEEKLY');
+    final interval = (_parseInterval(rule) ?? 1).clamp(1, 52);
+    final days = weekly ? _parseByDays(rule).toSet().toList() : <int>[];
+    if (days.isEmpty) days.add(start.weekday);
+    days.sort();
+    final count = weekly ? _parseCount(rule) : 1;
+    final until = _parseUntil(rule);
+    final excluded =
+        (exclusions ?? '')
+            .split(',')
+            .map(_parseDateTime)
+            .whereType<DateTime>()
+            .map((d) => (d.year, d.month, d.day))
+            .toSet();
+    final result = <int, List<int>>{};
+    var seen = 0;
+    for (var week = firstWeek; week <= totalWeeks; week += interval) {
+      for (final day in days) {
+        final date = DateTime(
+          start.year,
+          start.month,
+          start.day + (week - firstWeek) * 7 + day - start.weekday,
+          start.hour,
+          start.minute,
+          start.second,
+        );
+        if (date.isBefore(start)) continue;
+        if ((count != null && seen >= count) ||
+            (until != null && date.isAfter(until)))
+          return result;
+        seen++;
+        if (excluded.contains((date.year, date.month, date.day))) continue;
+        (result[day] ??= []).add(week);
       }
-      w += interval;
     }
-    return weeks;
+    return result;
   }
 
   // ---- 低层解析工具 ----
@@ -160,8 +170,17 @@ class IcsCourseParser {
   static List<Map<String, String>> _extractVevents(List<String> lines) {
     final events = <Map<String, String>>[];
     Map<String, String>? current;
+    var nested = 0;
     for (final raw in lines) {
       final line = raw.trim();
+      if (current != null && line.startsWith('BEGIN:')) {
+        nested++;
+        continue;
+      }
+      if (nested > 0) {
+        if (line.startsWith('END:')) nested--;
+        continue;
+      }
       if (line == 'BEGIN:VEVENT') {
         current = {};
       } else if (line == 'END:VEVENT') {
@@ -169,35 +188,31 @@ class IcsCourseParser {
         current = null;
       } else if (current != null && line.contains(':')) {
         final idx = line.indexOf(':');
-        final key = line.substring(0, idx).split(';').first;
+        final key = line.substring(0, idx).split(';').first.toUpperCase();
         final value = line.substring(idx + 1);
-        current[key] = value;
+        current[key] =
+            key == 'EXDATE' && current.containsKey(key)
+                ? '${current[key]},$value'
+                : value;
       }
     }
     return events;
   }
 
-  /// 解析 ICS 日期时间：`20240902T080000`、`...Z`（UTC，按本地处理）、`20240902`。
+  /// 解析 ICS 日期时间：`20240902T080000`、`...Z`（UTC，转为本地时间）、`20240902`。
   static DateTime? _parseDateTime(String s) {
-    final v = s.replaceAll('Z', '').trim();
-    try {
-      if (v.length >= 15) {
-        final y = int.parse(v.substring(0, 4));
-        final mo = int.parse(v.substring(4, 6));
-        final d = int.parse(v.substring(6, 8));
-        final h = int.parse(v.substring(9, 11));
-        final mi = int.parse(v.substring(11, 13));
-        return DateTime(y, mo, d, h, mi);
-      } else if (v.length >= 8) {
-        final y = int.parse(v.substring(0, 4));
-        final mo = int.parse(v.substring(4, 6));
-        final d = int.parse(v.substring(6, 8));
-        return DateTime(y, mo, d);
-      }
-    } catch (_) {
+    final v = s.trim();
+    if (!RegExp(r'^\d{8}(T\d{4}(\d{2})?Z?)?$').hasMatch(v)) return null;
+    final dt = DateTime.tryParse(v);
+    if (dt == null ||
+        dt.year != int.parse(v.substring(0, 4)) ||
+        dt.month != int.parse(v.substring(4, 6)) ||
+        dt.day != int.parse(v.substring(6, 8)) ||
+        (v.length > 8 &&
+            (dt.hour != int.parse(v.substring(9, 11)) ||
+                dt.minute != int.parse(v.substring(11, 13)))))
       return null;
-    }
-    return null;
+    return dt.toLocal();
   }
 
   static String _hhmm(DateTime dt) =>
@@ -217,7 +232,8 @@ class IcsCourseParser {
     if (rrule == null) return null;
     final m = RegExp(r'UNTIL=([0-9TZ]+)').firstMatch(rrule);
     if (m == null) return null;
-    return _parseDateTime(m.group(1)!);
+    final raw = m.group(1)!;
+    return _parseDateTime(raw.length == 8 ? '${raw}T235959' : raw);
   }
 
   static List<int> _parseByDays(String? rrule) {
@@ -227,7 +243,13 @@ class IcsCourseParser {
     return m
         .group(1)!
         .split(',')
-        .map((d) => _weekdayMap[d.trim().toUpperCase().replaceFirst(RegExp(r'^[+-]?\d+'), '')])
+        .map(
+          (d) =>
+              _weekdayMap[d.trim().toUpperCase().replaceFirst(
+                RegExp(r'^[+-]?\d+'),
+                '',
+              )],
+        )
         .where((d) => d != null)
         .cast<int>()
         .toList();
@@ -243,8 +265,8 @@ class IcsCourseParser {
   static String _decode(String? s) {
     if (s == null) return '';
     return s
-        .replaceAll(r'\\n', '\n')
-        .replaceAll(r'\\N', '\n')
+        .replaceAll(r'\n', '\n')
+        .replaceAll(r'\N', '\n')
         .replaceAll(r'\,', ',')
         .replaceAll(r'\;', ';');
   }
@@ -252,9 +274,10 @@ class IcsCourseParser {
   /// 从 DESCRIPTION 提取教师（形如 "教师: 张三" / "teacher:张三" / "张三"）。
   static String? _extractTeacher(String? description) {
     if (description == null || description.isEmpty) return null;
-    final m = RegExp(r'(?:教师|teacher|授课教师)\s*[:：]\s*(.+)',
-            caseSensitive: false)
-        .firstMatch(description);
+    final m = RegExp(
+      r'(?:教师|teacher|授课教师)\s*[:：]\s*(.+)',
+      caseSensitive: false,
+    ).firstMatch(description);
     if (m != null) return m.group(1)?.trim();
     // 退而求其次：取第一句非空文本作为教师。
     final first = description.split(RegExp(r'[\n;；]')).first.trim();
@@ -265,12 +288,13 @@ class IcsCourseParser {
     if (description == null) return null;
     // 去掉已单独提取的教师片段，保留其余备注。
     return description
-        .replaceAll(RegExp(r'(?:教师|teacher|授课教师)\s*[:：]\s*\S+',
-            caseSensitive: false), '')
+        .replaceAll(
+          RegExp(r'(?:教师|teacher|授课教师)\s*[:：]\s*\S+', caseSensitive: false),
+          '',
+        )
         .replaceAll(RegExp(r'[\n\s]+'), ' ')
         .trim();
   }
 
-  static int _pickColor(int index) =>
-      AppConstants.courseAutoColor(index);
+  static int _pickColor(int index) => AppConstants.courseAutoColor(index);
 }

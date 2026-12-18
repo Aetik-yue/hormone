@@ -18,6 +18,62 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('选择 GitHub 直连会跳过中转，并保留后续重新选择线路的能力', (tester) async {
+    final repository = GitHubReleaseRepository(
+      client: MockClient(
+        (_) async => http.Response('''{
+        "tag_name":"v1.3.0",
+        "html_url":"https://github.com/Aetik-yue/hormone/releases/tag/v1.3.0",
+        "assets":[{
+          "name":"hormone-v1.3.0-android.apk",
+          "browser_download_url":"https://github.com/Aetik-yue/hormone/releases/download/v1.3.0/hormone-v1.3.0-android.apk",
+          "size":42,
+          "digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }]
+      }''', 200),
+      ),
+    );
+    final downloader = _FakeDownloader();
+    final controller = AppUpdateController(repository, downloader: downloader);
+    await controller.checkForUpdate();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appUpdateControllerProvider.overrideWith((ref) => controller),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder:
+                (context) => Scaffold(
+                  body: TextButton(
+                    onPressed:
+                        () => showAppUpdateDialog(
+                          context,
+                          controller.state.release!,
+                        ),
+                    child: const Text('更新'),
+                  ),
+                ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('更新'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('GitHub 直连'));
+    await tester.pump();
+    expect(downloader.release!.downloadUrls.single.host, 'github.com');
+    expect(downloader.release!.sha256, controller.state.release!.sha256);
+    expect(controller.state.release!.apkUrl.host, 'ghfast.top');
+    await tester.tap(find.text('取消下载'));
+    await tester.pumpAndSettle();
+    expect(find.text('GitHub 直连'), findsOneWidget);
+    expect(find.text('下载并安装'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    repository.close();
+  });
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     PackageInfo.setMockInitialValues(

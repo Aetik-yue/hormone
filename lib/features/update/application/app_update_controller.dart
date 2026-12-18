@@ -136,9 +136,14 @@ class AppUpdateController extends StateNotifier<AppUpdateState> {
   }
 
   /// 下载、校验与安装分开，切换线路不会触发旧下载的安装回调。
-  Future<void> downloadAndInstall() {
+  Future<void> downloadAndInstall({bool githubDirect = false}) {
     final release = state.release;
     if (release == null || state.isBusy || _downloadJob != null) {
+      return Future.value();
+    }
+    final downloadRelease = githubDirect ? release.githubOnly : release;
+    if (downloadRelease == null) {
+      _setFailure('当前版本没有可用的 GitHub 直连地址');
       return Future.value();
     }
     _cancelRequested = false;
@@ -148,18 +153,21 @@ class AppUpdateController extends StateNotifier<AppUpdateState> {
       release: release,
       message: '正在连接下载源…',
     );
-    final job = _downloadAndInstall(release);
+    final job = _downloadAndInstall(release, downloadRelease);
     _downloadJob = job;
     return job.whenComplete(() => _downloadJob = null);
   }
 
-  Future<void> _downloadAndInstall(AppRelease release) async {
+  Future<void> _downloadAndInstall(
+    AppRelease release,
+    AppRelease downloadRelease,
+  ) async {
     try {
       if (_downloadedChecksum != release.sha256 ||
           _downloadedApk == null ||
           !await _downloadedApk!.exists()) {
         if (!mounted || _cancelRequested) return;
-        final apk = await _downloader.download(release, (progress) {
+        final apk = await _downloader.download(downloadRelease, (progress) {
           if (!mounted || _cancelRequested) return;
           final fraction =
               progress.total > 0

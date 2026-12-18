@@ -1,7 +1,7 @@
 name: hormone
 description: A pure, minimal college course schedule app for Android.
 publish_to: 'none'
-version: 1.2.5+25
+version: 1.2.6+26
 
 environment:
   sdk: '>=3.7.0 <4.0.0'
@@ -42,9 +42,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/icon/
-    - assets/splash/
 
 # App icon generator (run after `flutter pub get`):
 #   dart run flutter_launcher_icons

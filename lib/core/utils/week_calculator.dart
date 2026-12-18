@@ -4,8 +4,9 @@
 
 /// 根据开学日期与今天推算当前周（1-based）。早于开学返回 0。
 int computeCurrentWeek(DateTime startDate, DateTime today) {
-  final start = DateTime(startDate.year, startDate.month, startDate.day);
-  final t = DateTime(today.year, today.month, today.day);
+  // 只比较日历日期，避免夏令时让一周少算一天。
+  final start = DateTime.utc(startDate.year, startDate.month, startDate.day);
+  final t = DateTime.utc(today.year, today.month, today.day);
   // Align to Monday-based weeks, consistent with dateForWeekday.
   final firstMonday = start.subtract(Duration(days: start.weekday - 1));
   final days = t.difference(firstMonday).inDays;
@@ -17,10 +18,8 @@ int computeCurrentWeek(DateTime startDate, DateTime today) {
 DateTime dateForWeekday(DateTime semesterStart, int week, int weekday) {
   assert(week >= 1, 'week must be >= 1, got $week');
   assert(weekday >= 1 && weekday <= 7, 'weekday must be 1..7, got $weekday');
-  // 开学第 1 周的周一
-  final firstMonday =
-      semesterStart.subtract(Duration(days: semesterStart.weekday - 1));
-  return firstMonday.add(Duration(days: (week - 1) * 7 + (weekday - 1)));
+  return DateTime(semesterStart.year, semesterStart.month,
+      semesterStart.day - semesterStart.weekday + (week - 1) * 7 + weekday);
 }
 
 /// 判断课程在指定周是否上课。

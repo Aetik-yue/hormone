@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hormone/app/router.dart';
+import 'package:hormone/features/schedule/application/schedule_providers.dart';
 import 'package:hormone/core/theme/app_theme.dart';
 import 'package:hormone/features/notification/application/notification_service.dart';
 import 'package:hormone/features/notification/application/reminder_settings_provider.dart';
@@ -91,6 +92,8 @@ class _AppEffectsState extends ConsumerState<_AppEffects>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // 回到前台：可能跨越了午夜，立即补刷一次今日课程。
     if (state == AppLifecycleState.resumed) {
+      ref.invalidate(scheduleDateProvider);
+      _scheduleMidnightRefresh();
       _service?.updateTodayWidget();
       _scheduleReminderRefresh();
     }
@@ -132,6 +135,7 @@ class _AppEffectsState extends ConsumerState<_AppEffects>
     _midnightTimer = Timer(
       nextMidnight.difference(now) + const Duration(seconds: 1),
       () {
+        ref.invalidate(scheduleDateProvider);
         _service?.updateTodayWidget();
         _scheduleReminderRefresh();
         _scheduleMidnightRefresh();

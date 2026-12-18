@@ -1,3 +1,5 @@
+import 'package:hormone/core/utils/week_calculator.dart';
+
 /// 学期。用于推算当前周与周次切换。
 class Semester {
   final String id;
@@ -13,6 +15,18 @@ class Semester {
     required this.totalWeeks,
     this.currentWeekOverride,
   });
+
+  int weekOn(DateTime today) =>
+      currentWeekOverride?.clamp(1, totalWeeks) ??
+      computeCurrentWeek(startDate, today);
+
+  /// 手动指定当前周时，以本周一为基准推算显示日期和课前提醒。
+  /// 原始开学日期保持不变，关闭手动调整后立即恢复。
+  DateTime scheduleStart(DateTime today) {
+    if (currentWeekOverride == null) return startDate;
+    return DateTime(today.year, today.month,
+        today.day - today.weekday + 1 - (weekOn(today) - 1) * 7);
+  }
 
   Semester copyWith({
     String? id,

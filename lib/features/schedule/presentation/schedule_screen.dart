@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:hormone/core/models/course.dart';
-import 'package:hormone/core/utils/week_calculator.dart';
 import 'package:hormone/data/providers/database_providers.dart';
 import 'package:hormone/features/schedule/domain/schedule_helpers.dart';
 import 'package:hormone/features/settings/application/section_times_provider.dart';
@@ -48,10 +47,8 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
     final totalWeeks =
         activeSemester.whenOrNull(data: (s) => s?.totalWeeks) ?? 18;
 
-    final computedWeek = activeSemester.whenOrNull(
-      data: (s) =>
-          s == null ? null : computeCurrentWeek(s.startDate, DateTime.now()),
-    );
+    final today = ref.watch(scheduleDateProvider);
+    final computedWeek = activeSemester.valueOrNull?.weekOn(today);
     final isCurrentWeek = computedWeek != null && computedWeek == selectedWeek;
 
     // 外部周次变化（异步首屏定位、切学期、深链跳转等）时对齐分页位置。
@@ -263,10 +260,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
         ref.read(scheduleCoursesProvider).value ?? const <Course>[];
     final sectionTimes = ref.read(sectionTimesProvider);
     final now = DateTime.now();
-    final currentWeek = semester == null
-        ? 0
-        : semester.currentWeekOverride ??
-            computeCurrentWeek(semester.startDate, now);
+    final currentWeek = semester?.weekOn(now) ?? 0;
     final slots = todayCourseSlots(
       courses: courses,
       currentWeek: currentWeek,
@@ -466,11 +460,6 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                                   // scheduleCoursesProvider 内部 watch 了
                                   // activeSemesterProvider，失效会自动传播。
                                   ref.invalidate(activeSemesterProvider);
-                                  // 切换学期后重置到当前周
-                                  ref.read(selectedWeekProvider.notifier).goTo(
-                                      computeCurrentWeek(
-                                          s.startDate, DateTime.now()),
-                                      totalWeeks: s.totalWeeks);
                                   if (ctx.mounted) Navigator.of(ctx).pop();
                                 },
                         );

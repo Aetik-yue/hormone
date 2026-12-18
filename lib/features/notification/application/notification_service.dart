@@ -30,7 +30,7 @@ class NotificationService {
       _plugin = FlutterLocalNotificationsPlugin();
       await _plugin!.initialize(
         const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('@mipmap/launcher_icon'),
         ),
       );
       _initialized = true;

@@ -32,6 +32,25 @@ void main() {
         weeks: [1, 2, 3],
       );
 
+  test('手动指定周次同步提醒，过滤重复周次和非法钟点', () {
+    final adjusted = semester.copyWith(currentWeekOverride: 2);
+    final today = DateTime(2026, 10, 5);
+    final reminders = computeReminders(
+      courses: [
+        makeM1().copyWith(weeks: [0, 2, 2, 3, 20]),
+        makeM1().copyWith(startTime: '25:10'),
+      ],
+      semester: adjusted, sectionTimes: sectionTimes, now: today,
+      leadMinutes: 10, horizonDays: 12,
+    );
+    expect(reminders.map((r) => r.trigger), [
+      DateTime(2026, 10, 5, 7, 50),
+      DateTime(2026, 10, 12, 7, 50),
+    ]);
+    expect(adjusted.weekOn(today), 2);
+    expect(adjusted.copyWith(currentWeekOverride: null).weekOn(today), 6);
+  });
+
   test('跨天计算触发时间并扣除提前量', () {
     final now = DateTime(2026, 8, 30); // 开课前一天
     final reminders = computeReminders(
