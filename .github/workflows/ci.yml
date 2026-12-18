@@ -26,6 +26,7 @@ jobs:
         uses: subosito/flutter-action@f2c4f6686ca8e8d6e6d0f28410eeef506ed66aff # v2.18.0
         with:
           channel: stable
+          flutter-version: 3.44.8
           cache: true
 
       - name: Get dependencies
