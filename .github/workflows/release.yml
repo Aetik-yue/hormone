@@ -60,6 +60,12 @@ jobs:
             exit 1
           fi
 
+      - name: Set up Java for Gradle 8.14
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Setup Flutter
         uses: subosito/flutter-action@f2c4f6686ca8e8d6e6d0f28410eeef506ed66aff # v2.18.0
         with:
@@ -71,6 +77,7 @@ jobs:
       # Recreate the Android project in CI with the app's application id.
       - name: Create platform projects
         run: |
+          flutter config --jdk-dir "$JAVA_HOME"
           flutter create --no-pub --platforms=android --org com.aetikyue .
           # Platform generation may rewrite the lockfile. Use the release's pinned dependencies.
           git restore --source=HEAD -- pubspec.lock
