@@ -28,15 +28,10 @@ import 'section_time_editor.dart';
 /// 项目 GitHub 仓库地址（支持我们）。
 const String _githubUrl = 'https://github.com/Aetik-yue/hormone';
 
-/// 设置页：按使用频率与人类认知模型分层排布。
-///
-/// 顶部呈现当前学期实时概览卡 → 黄金区双列 Bento 瓷砖（节次时间 / 教务导入）→
-/// 所见即所得的迷你课表主题画廊 → 课前提醒动态卡片 → 导入与备份双操作区 →
-/// 应用更新与轻盈品牌页脚。
+/// 设置页：素纸单色线框 + 克制排版留白 + 直观实时状态值。
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  /// 异步读取 App 版本号（如 "v1.2.6 (26)"）。
   static final Future<String> _versionFuture = PackageInfo.fromPlatform().then(
     (p) => 'v${p.version} (${p.buildNumber})',
   );
@@ -44,7 +39,6 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final palette = HormonePalette.of(context);
     final mode = ref.watch(themeModeProvider);
     final reminder = ref.watch(reminderSettingsProvider);
     final appUpdate = ref.watch(appUpdateControllerProvider);
@@ -59,7 +53,7 @@ class SettingsScreen extends ConsumerWidget {
         .toList(growable: false);
     final firstStart = sectionTimes[1]?.startTime ?? '';
     final sectionSummary = configuredSections.isEmpty
-        ? '点击配置每日作息'
+        ? '未配置作息'
         : '${firstStart.isNotEmpty ? '$firstStart 起' : '已配置'} · ${configuredSections.length} 节';
 
     return Scaffold(
@@ -76,278 +70,200 @@ class SettingsScreen extends ConsumerWidget {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 36),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
         children: [
-          // ── 1. 当前学期实时概览卡（一点直达学期管理） ──
-          StaggeredEntrance(
-            index: 0,
-            child: _ActiveSemesterHeroCard(
-              semester: activeSemester,
-              courseCount: courses.length,
-              today: today,
-              onTap: () {
-                AppHaptics.cardPress();
-                context.push('/semester');
-              },
-            ),
+          // ── 当前学期扉页概览卡（纯纸面 + 2px 细进度线） ──
+          _SemesterSummaryCard(
+            semester: activeSemester,
+            courseCount: courses.length,
+            today: today,
+            onTap: () {
+              AppHaptics.cardPress();
+              context.push('/semester');
+            },
           ),
           const SizedBox(height: 12),
 
-          // ── 2. 高频核心双列 Bento 瓷砖（节次作息 + 教务一键抓取） ──
-          StaggeredEntrance(
-            index: 1,
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _BentoFeatureTile(
-                      icon: Icons.schedule_rounded,
-                      accent: theme.colorScheme.primary,
-                      title: '自定义节次时间',
-                      highlight: sectionSummary,
-                      caption: '调首节自动顺延',
-                      onTap: () {
-                        AppHaptics.cardPress();
-                        _showSectionTimeEditor(context, ref);
-                      },
-                    ),
+          // ── 高频双项快捷卡（单色线框图标 + 实时状态） ──
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _QuickSettingCard(
+                    icon: Icons.schedule_outlined,
+                    title: '自定义节次时间',
+                    value: sectionSummary,
+                    onTap: () {
+                      AppHaptics.cardPress();
+                      _showSectionTimeEditor(context, ref);
+                    },
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _BentoFeatureTile(
-                      icon: Icons.school_rounded,
-                      accent: const Color(0xFF2EAD76),
-                      title: '从教务系统导入',
-                      highlight: '已适配 ${schoolAdapters.length} 所高校',
-                      caption: '登录一键抓取课表',
-                      onTap: () {
-                        AppHaptics.cardPress();
-                        context.push('/import/webview');
-                      },
-                    ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _QuickSettingCard(
+                    icon: Icons.school_outlined,
+                    title: '从教务系统导入',
+                    value: '已适配 ${schoolAdapters.length} 所高校',
+                    onTap: () {
+                      AppHaptics.cardPress();
+                      context.push('/import/webview');
+                    },
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
 
-          // ── 3. 外观与显示（可视化主题缩略画廊） ──
-          const _SectionHeader(title: '外观与显示', subtitle: '即时切换日间与夜间配色'),
-          StaggeredEntrance(
-            index: 2,
-            child: _VisualThemeStudioCard(
-              mode: mode,
-              onChanged: (next) {
-                AppHaptics.tap();
-                ref.read(themeModeProvider.notifier).setThemeMode(next);
-              },
-            ),
+          // ── 外观 ──
+          const _SectionHeader('外观'),
+          _AppearanceCard(
+            mode: mode,
+            onChanged: (next) {
+              AppHaptics.tap();
+              ref.read(themeModeProvider.notifier).setThemeMode(next);
+            },
           ),
 
-          // ── 4. 课前提醒（独立动态展开卡片） ──
-          const _SectionHeader(title: '上课提醒', subtitle: '课前准时推送课程与教室'),
-          StaggeredEntrance(
-            index: 3,
-            child: _ReminderCard(
-              reminder: reminder,
-              accent: palette.liveAccent,
-              onToggle: (v) async {
-                AppHaptics.tap();
-                if (!v) {
-                  await ref
-                      .read(reminderSettingsProvider.notifier)
-                      .setEnabled(false);
-                  return;
-                }
-                final granted = await ref
-                    .read(notificationServiceProvider)
-                    .requestPermission();
-                if (!context.mounted) return;
-                if (!granted) {
-                  AppHaptics.warning();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('需要通知权限才能开启课前提醒，请在系统设置中授权'),
-                    ),
-                  );
-                  return;
-                }
-                AppHaptics.confirm();
+          // ── 提醒 ──
+          const _SectionHeader('提醒'),
+          _ReminderCard(
+            reminder: reminder,
+            onToggle: (v) async {
+              AppHaptics.tap();
+              if (!v) {
                 await ref
                     .read(reminderSettingsProvider.notifier)
-                    .setEnabled(true);
-              },
-              onSelectLead: (minutes) {
-                AppHaptics.tap();
-                ref
-                    .read(reminderSettingsProvider.notifier)
-                    .setLeadMinutes(minutes);
-              },
+                    .setEnabled(false);
+                return;
+              }
+              final granted = await ref
+                  .read(notificationServiceProvider)
+                  .requestPermission();
+              if (!context.mounted) return;
+              if (!granted) {
+                AppHaptics.warning();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('需要通知权限才能开启课前提醒，请在系统设置中授权'),
+                  ),
+                );
+                return;
+              }
+              AppHaptics.confirm();
+              await ref
+                  .read(reminderSettingsProvider.notifier)
+                  .setEnabled(true);
+            },
+            onSelectLead: (minutes) {
+              AppHaptics.tap();
+              ref
+                  .read(reminderSettingsProvider.notifier)
+                  .setLeadMinutes(minutes);
+            },
+          ),
+
+          // ── 数据与备份 ──
+          const _SectionHeader('数据与备份'),
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _SettingsRow(
+                  icon: Icons.file_download_outlined,
+                  title: '导入课程',
+                  subtitle: '从 .ics 日历或 .json 文件批量导入',
+                  onTap: () => context.push('/import'),
+                ),
+                const Divider(height: 1, indent: 52),
+                _SettingsRow(
+                  icon: Icons.menu_book_outlined,
+                  title: '课程抓取使用说明',
+                  subtitle: '登录教务到核对导入的操作指引',
+                  onTap: () => context.push('/import/guide'),
+                ),
+                const Divider(height: 1, indent: 52),
+                _SettingsRow(
+                  icon: Icons.file_upload_outlined,
+                  title: '导出备份',
+                  subtitle: '将全部学期与课程导出为 JSON 分享保存',
+                  onTap: () => _exportData(context, ref),
+                ),
+                const Divider(height: 1, indent: 52),
+                _SettingsRow(
+                  icon: Icons.settings_backup_restore_rounded,
+                  title: '从备份恢复',
+                  subtitle: '用导出的 JSON 备份替换当前全部数据',
+                  onTap: () => _restoreData(context, ref),
+                ),
+              ],
             ),
           ),
 
-          // ── 5. 课表数据与备份（备份恢复双按钮 + 文件导入与指引） ──
-          const _SectionHeader(title: '数据与迁移', subtitle: '多端导入与本地安全备份'),
-          StaggeredEntrance(
-            index: 4,
-            child: Card(
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: _CompactActionTile(
-                              icon: Icons.file_upload_outlined,
-                              accent: const Color(0xFF0E9F8B),
-                              title: '导出备份',
-                              subtitle: 'JSON 分享保存',
-                              onTap: () {
-                                AppHaptics.cardPress();
-                                _exportData(context, ref);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _CompactActionTile(
-                              icon: Icons.settings_backup_restore_rounded,
-                              accent: const Color(0xFFE68A2E),
-                              title: '从备份恢复',
-                              subtitle: '导入覆盖还原',
-                              onTap: () {
-                                AppHaptics.cardPress();
-                                _restoreData(context, ref);
-                              },
-                            ),
-                          ),
-                        ],
+          // ── 关于 ──
+          const _SectionHeader('关于'),
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _SettingsRow(
+                  icon: Icons.system_update_alt_rounded,
+                  title: '检查更新',
+                  subtitle: _updateSubtitle(appUpdate),
+                  trailing: _UpdateStatusIndicator(state: appUpdate),
+                  onTap: appUpdate.isBusy
+                      ? null
+                      : () => _checkForUpdates(context, ref, appUpdate),
+                ),
+                const Divider(height: 1, indent: 52),
+                _SettingsRow(
+                  icon: Icons.code_rounded,
+                  title: 'GitHub 仓库',
+                  subtitle: '开源代码、问题反馈与更新记录',
+                  trailing: Icon(
+                    Icons.north_east_rounded,
+                    size: 17,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  onTap: () => _openGithub(context),
+                ),
+                const Divider(height: 1, indent: 52),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  leading: Icon(
+                    Icons.info_outline_rounded,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  title: const Text('版本'),
+                  trailing: FutureBuilder<String>(
+                    future: _versionFuture,
+                    builder: (context, snap) => Text(
+                      snap.data ?? '…',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontFeatures: kTabularFigures,
                       ),
                     ),
                   ),
-                  const Divider(height: 1),
-                  _SettingsTile(
-                    icon: Icons.file_download_outlined,
-                    accent: const Color(0xFF6E6BF2),
-                    title: '导入课程',
-                    subtitle: '从 .ics 日历或 .json 模板批量导入',
-                    onTap: () => context.push('/import'),
-                  ),
-                  const Divider(height: 1, indent: 64),
-                  _SettingsTile(
-                    icon: Icons.menu_book_outlined,
-                    accent: const Color(0xFF2D8CE0),
-                    title: '课程抓取使用说明',
-                    subtitle: '查看从登录教务到核对导入的完整步骤',
-                    onTap: () => context.push('/import/guide'),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
 
-          // ── 6. 应用更新与开源社区 ──
-          const _SectionHeader(title: '应用与关于'),
-          StaggeredEntrance(
-            index: 5,
-            child: Card(
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  _SettingsTile(
-                    icon: Icons.system_update_alt_rounded,
-                    accent: appUpdate.status == AppUpdateStatus.updateAvailable
-                        ? palette.liveAccent
-                        : theme.colorScheme.primary,
-                    title: '检查更新',
-                    subtitle: _updateSubtitle(appUpdate),
-                    trailing: _UpdateTrailingBadge(state: appUpdate),
-                    onTap: appUpdate.isBusy
-                        ? null
-                        : () => _checkForUpdates(context, ref, appUpdate),
-                  ),
-                  const Divider(height: 1, indent: 64),
-                  _SettingsTile(
-                    icon: Icons.code_rounded,
-                    accent: const Color(0xFF5C6B84),
-                    title: 'GitHub 仓库',
-                    subtitle: '开源共建，欢迎 Star 与反馈 Issue',
-                    trailing: Icon(
-                      Icons.north_east_rounded,
-                      size: 18,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    onTap: () => _openGithub(context),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ── 7. 轻盈品牌页脚 ──
-          const SizedBox(height: 24),
-          StaggeredEntrance(
-            index: 6,
-            child: Center(
-              child: FutureBuilder<String>(
-                future: _versionFuture,
-                builder: (context, snap) {
-                  final version = snap.data ?? '…';
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 20,
-                            height: 20,
-                            decoration: BoxDecoration(
-                              gradient: harmonizedAccentGradient(
-                                theme.colorScheme.primary,
-                                brightness: theme.brightness,
-                                hueShift: 20,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Icon(
-                              Icons.calendar_view_week_rounded,
-                              size: 12,
-                              color: theme.colorScheme.onPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: 7),
-                          Flexible(
-                            child: Text(
-                              'Hormone  ·  $version',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontFeatures: kTabularFigures,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '纯粹、轻盈的大学课程表',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color:
-                              theme.colorScheme.onSurfaceVariant.withAlpha(170),
-                        ),
-                      ),
-                    ],
-                  );
-                },
+          // ── 安静的文字页脚 ──
+          const SizedBox(height: 28),
+          Center(
+            child: Text(
+              'Hormone  ·  纯粹、轻盈的大学课程表',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant.withAlpha(165),
               ),
             ),
           ),
@@ -359,11 +275,11 @@ class SettingsScreen extends ConsumerWidget {
   String _updateSubtitle(AppUpdateState state) {
     switch (state.status) {
       case AppUpdateStatus.idle:
-        return '每天自动检查 GitHub 正式版本，也可手动检查';
+        return '自动检查正式版本，也可手动检查';
       case AppUpdateStatus.checking:
         return '正在检查新版本…';
       case AppUpdateStatus.updateAvailable:
-        return '发现新版本 ${state.release?.tagName ?? ''}，点击更新';
+        return '可更新至 ${state.release?.tagName ?? '新版本'}';
       case AppUpdateStatus.upToDate:
         return '已是最新版本${state.installedVersion == null ? '' : ' · v${state.installedVersion}'}';
       case AppUpdateStatus.downloading:
@@ -402,7 +318,6 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  /// 打开 GitHub 仓库页面（外部浏览器）。
   Future<void> _openGithub(BuildContext context) async {
     final uri = Uri.parse(_githubUrl);
     try {
@@ -441,7 +356,6 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  /// 选择备份文件 → UTF-8 解码与校验 → 确认覆盖 → 全量恢复。
   Future<void> _restoreData(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final result = await FilePicker.platform.pickFiles(
@@ -515,14 +429,14 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// 顶部当前学期概览卡：一眼掌握当前学期名称、周进度与课程数，整卡直达学期管理。
-class _ActiveSemesterHeroCard extends StatelessWidget {
+/// 素纸扉页式当前学期卡：干净的文字层级 + 2px 单色进度线，整卡直达学期管理。
+class _SemesterSummaryCard extends StatelessWidget {
   final Semester? semester;
   final int courseCount;
   final DateTime today;
   final VoidCallback onTap;
 
-  const _ActiveSemesterHeroCard({
+  const _SemesterSummaryCard({
     required this.semester,
     required this.courseCount,
     required this.today,
@@ -532,8 +446,7 @@ class _ActiveSemesterHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final palette = HormonePalette.of(context);
     final name = (semester?.name.trim().isNotEmpty ?? false)
         ? semester!.name.trim()
         : '未设置学期';
@@ -551,141 +464,79 @@ class _ActiveSemesterHeroCard extends StatelessWidget {
         : (week / totalWeeks).clamp(0.0, 1.0).toDouble();
 
     return TactileBounce(
-      pressedScale: 0.97,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: harmonizedAccentGradient(
-            colors.primary,
-            brightness: theme.brightness,
-            hueShift: 22,
-          ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: colors.primary.withAlpha(isDark ? 90 : 70),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+      child: Material(
+        color: theme.colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: palette.cardBorder, width: 0.9),
         ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(22),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            splashColor: Colors.white.withAlpha(42),
-            child: Stack(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 14, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Positioned(
-                  right: -24,
-                  top: -30,
-                  child: Container(
-                    width: 112,
-                    height: 112,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withAlpha(isDark ? 16 : 26),
+                Row(
+                  children: [
+                    Text(
+                      '当前学期',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
+                    const Spacer(),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '管理',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge?.copyWith(fontSize: 19),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$statusText  ·  $courseCount 门课程',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFeatures: kTabularFigures,
                   ),
                 ),
-                Positioned(
-                  right: 48,
-                  bottom: -44,
-                  child: Container(
-                    width: 84,
-                    height: 84,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withAlpha(isDark ? 12 : 18),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: SizedBox(
+                    height: 2.5,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ColoredBox(color: palette.cardBorder),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: progress,
+                            child: ColoredBox(color: theme.colorScheme.primary),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.onPrimary.withAlpha(32),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '当前学期',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colors.onPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '学期管理',
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: colors.onPrimary.withAlpha(225),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(width: 2),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 18,
-                                color: colors.onPrimary.withAlpha(225),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: colors.onPrimary,
-                          fontSize: 21,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        '$statusText  ·  $courseCount 门课程',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onPrimary.withAlpha(220),
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: kTabularFigures,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: SizedBox(
-                          height: 5,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              ColoredBox(color: colors.onPrimary.withAlpha(48)),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: FractionallySizedBox(
-                                  widthFactor: progress,
-                                  child: ColoredBox(color: colors.onPrimary),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ],
@@ -697,21 +548,17 @@ class _ActiveSemesterHeroCard extends StatelessWidget {
   }
 }
 
-/// 黄金区双列 Bento 功能瓷砖：大触控面、独立语义色与实时状态副标。
-class _BentoFeatureTile extends StatelessWidget {
+/// 素雅双列核心功能卡：单色线框图标 + 清晰文字与实时摘要。
+class _QuickSettingCard extends StatelessWidget {
   final IconData icon;
-  final Color accent;
   final String title;
-  final String highlight;
-  final String caption;
+  final String value;
   final VoidCallback onTap;
 
-  const _BentoFeatureTile({
+  const _QuickSettingCard({
     required this.icon,
-    required this.accent,
     required this.title,
-    required this.highlight,
-    required this.caption,
+    required this.value,
     required this.onTap,
   });
 
@@ -719,82 +566,48 @@ class _BentoFeatureTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = HormonePalette.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return TactileBounce(
-      pressedScale: 0.95,
       child: Material(
         color: theme.colorScheme.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: palette.cardBorder),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: palette.cardBorder, width: 0.9),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          splashColor: accent.withAlpha(32),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        gradient: harmonizedAccentGradient(
-                          accent,
-                          brightness: theme.brightness,
-                          hueShift: 16,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: accent.withAlpha(isDark ? 70 : 52),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Icon(icon, size: 20, color: Colors.white),
-                    ),
+                    Icon(icon, size: 20, color: theme.colorScheme.onSurface),
                     const Spacer(),
                     Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 13,
-                      color: theme.colorScheme.onSurfaceVariant.withAlpha(155),
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Text(
                   title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: theme.textTheme.titleSmall,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
-                  highlight,
+                  value,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onSurfaceVariant,
                     fontFeatures: kTabularFigures,
                   ),
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  caption,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -806,15 +619,12 @@ class _BentoFeatureTile extends StatelessWidget {
   }
 }
 
-/// 可视化主题选择卡：3 张迷你课表缩略预览卡，所见即所得切换系统/浅色/深色。
-class _VisualThemeStudioCard extends StatelessWidget {
+/// 克制的素纸外观画廊：3 张以真实素纸与哑光墨石色渲染的微型课表缩略卡。
+class _AppearanceCard extends StatelessWidget {
   final ThemeMode mode;
   final ValueChanged<ThemeMode> onChanged;
 
-  const _VisualThemeStudioCard({
-    required this.mode,
-    required this.onChanged,
-  });
+  const _AppearanceCard({required this.mode, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -822,14 +632,14 @@ class _VisualThemeStudioCard extends StatelessWidget {
     final effectiveDark = theme.brightness == Brightness.dark;
     final caption = switch (mode) {
       ThemeMode.system => '当前跟随系统使用${effectiveDark ? '深色' : '浅色'}外观',
-      ThemeMode.light => '晨间纸张浅色，明亮通透适合日间扫视',
-      ThemeMode.dark => '夜间低眩光深色，寝室熄灯查课更护眼',
+      ThemeMode.light => '素纸浅色，日间查看更清爽',
+      ThemeMode.dark => '哑光深色，夜间查课低眩光',
     };
 
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -858,24 +668,7 @@ class _VisualThemeStudioCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Icon(
-                  effectiveDark
-                      ? Icons.dark_mode_rounded
-                      : Icons.light_mode_rounded,
-                  size: 14,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    caption,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              ],
-            ),
+            Text(caption, style: theme.textTheme.bodySmall),
           ],
         ),
       ),
@@ -900,64 +693,45 @@ class _ThemePreviewOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = HormonePalette.of(context);
-    final primary = theme.colorScheme.primary;
 
     return Expanded(
       child: TactileBounce(
-        pressedScale: 0.94,
         child: GestureDetector(
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 9),
+            padding: const EdgeInsets.fromLTRB(7, 7, 7, 8),
             decoration: BoxDecoration(
-              color: selected
-                  ? theme.colorScheme.primaryContainer.withAlpha(
-                      theme.brightness == Brightness.dark ? 115 : 135,
-                    )
-                  : palette.surfaceSubtle.withAlpha(140),
-              borderRadius: BorderRadius.circular(14),
+              color: selected ? palette.surfaceSubtle : Colors.transparent,
+              borderRadius: BorderRadius.circular(11),
               border: Border.all(
-                color: selected ? primary : palette.cardBorder,
-                width: selected ? 1.6 : 1,
+                color: selected ? theme.colorScheme.primary : palette.cardBorder,
+                width: selected ? 1.35 : 0.85,
               ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(
-                  height: 44,
+                  height: 42,
                   width: double.infinity,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(6),
                     child: _MiniTimetableThumbnail(optionMode: optionMode),
                   ),
                 ),
                 const SizedBox(height: 7),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (selected) ...[
-                      Icon(Icons.check_circle_rounded, size: 13, color: primary),
-                      const SizedBox(width: 3),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: selected
-                              ? theme.colorScheme.onPrimaryContainer
-                              : theme.colorScheme.onSurface,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: selected
+                        ? theme.colorScheme.onSurface
+                        : theme.colorScheme.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -968,7 +742,6 @@ class _ThemePreviewOption extends StatelessWidget {
   }
 }
 
-/// 渲染在外观卡片里的微型课表缩略图，让主题切换所见即所得。
 class _MiniTimetableThumbnail extends StatelessWidget {
   final ThemeMode optionMode;
   const _MiniTimetableThumbnail({required this.optionMode});
@@ -995,9 +768,9 @@ class _MiniTimetableHalf extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = dark ? AppColors.backgroundDark : AppColors.backgroundLight;
     final sheet = dark ? AppColors.surfaceDark : AppColors.surfaceLight;
-    final bar = dark ? AppColors.primaryDark : AppColors.primaryLight;
-    final coral = dark ? AppColors.accentDark : AppColors.accentLight;
-    final mint = dark ? const Color(0xFF4FD1B5) : const Color(0xFF3FBFA8);
+    final slate = const Color(0xFF5D7B9D);
+    final clay = const Color(0xFFC27A5E);
+    final sage = const Color(0xFF5E8C7A);
 
     return ColoredBox(
       color: bg,
@@ -1006,9 +779,13 @@ class _MiniTimetableHalf extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: sheet,
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: dark ? AppColors.outlineDark : AppColors.outlineLight,
+              width: 0.5,
+            ),
           ),
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(3.5),
           child: Column(
             children: [
               Row(
@@ -1017,11 +794,9 @@ class _MiniTimetableHalf extends StatelessWidget {
                     child: Container(
                       height: 11,
                       decoration: BoxDecoration(
-                        color: bar.withAlpha(dark ? 115 : 68),
-                        borderRadius: BorderRadius.circular(3),
-                        border: Border(
-                          left: BorderSide(color: bar, width: 2),
-                        ),
+                        color: slate.withAlpha(dark ? 78 : 48),
+                        borderRadius: BorderRadius.circular(2.5),
+                        border: Border(left: BorderSide(color: slate, width: 1.8)),
                       ),
                     ),
                   ),
@@ -1030,11 +805,9 @@ class _MiniTimetableHalf extends StatelessWidget {
                     child: Container(
                       height: 11,
                       decoration: BoxDecoration(
-                        color: coral.withAlpha(dark ? 115 : 68),
-                        borderRadius: BorderRadius.circular(3),
-                        border: Border(
-                          left: BorderSide(color: coral, width: 2),
-                        ),
+                        color: clay.withAlpha(dark ? 78 : 48),
+                        borderRadius: BorderRadius.circular(2.5),
+                        border: Border(left: BorderSide(color: clay, width: 1.8)),
                       ),
                     ),
                   ),
@@ -1048,11 +821,9 @@ class _MiniTimetableHalf extends StatelessWidget {
                     child: Container(
                       height: 11,
                       decoration: BoxDecoration(
-                        color: mint.withAlpha(dark ? 115 : 68),
-                        borderRadius: BorderRadius.circular(3),
-                        border: Border(
-                          left: BorderSide(color: mint, width: 2),
-                        ),
+                        color: sage.withAlpha(dark ? 78 : 48),
+                        borderRadius: BorderRadius.circular(2.5),
+                        border: Border(left: BorderSide(color: sage, width: 1.8)),
                       ),
                     ),
                   ),
@@ -1061,8 +832,10 @@ class _MiniTimetableHalf extends StatelessWidget {
                     child: Container(
                       height: 11,
                       decoration: BoxDecoration(
-                        color: bar.withAlpha(dark ? 75 : 42),
-                        borderRadius: BorderRadius.circular(3),
+                        color: (dark
+                                ? AppColors.surfaceMutedDark
+                                : AppColors.surfaceMutedLight),
+                        borderRadius: BorderRadius.circular(2.5),
                       ),
                     ),
                   ),
@@ -1076,16 +849,14 @@ class _MiniTimetableHalf extends StatelessWidget {
   }
 }
 
-/// 课前提醒卡片：开关顺滑展开提前提醒分钟胶囊。
+/// 课前提醒卡片：素雅单色线框 + 展开式凹槽分段选择条。
 class _ReminderCard extends StatelessWidget {
   final ReminderSettings reminder;
-  final Color accent;
   final ValueChanged<bool> onToggle;
   final ValueChanged<int> onSelectLead;
 
   const _ReminderCard({
     required this.reminder,
-    required this.accent,
     required this.onToggle,
     required this.onSelectLead,
   });
@@ -1102,28 +873,20 @@ class _ReminderCard extends StatelessWidget {
         children: [
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 4,
+              horizontal: 16,
+              vertical: 2,
             ),
-            secondary: _TintedIconBadge(
-              icon: Icons.notifications_active_outlined,
-              accent: accent,
+            secondary: Icon(
+              Icons.notifications_none_rounded,
+              size: 21,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-            title: Text(
-              '课前提醒',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            title: const Text('课前提醒'),
             subtitle: Text(
               reminder.enabled
-                  ? '已开启 · 提前 ${reminder.leadMinutes} 分钟通知'
-                  : '在每节课开始前几分钟提醒你',
+                  ? '已开启 · 提前 ${reminder.leadMinutes} 分钟推送'
+                  : '在每节课开始前提醒上课时间与教室',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: reminder.enabled
-                    ? accent
-                    : theme.colorScheme.onSurfaceVariant,
-                fontWeight: reminder.enabled ? FontWeight.w600 : null,
                 fontFeatures: kTabularFigures,
               ),
             ),
@@ -1131,106 +894,64 @@ class _ReminderCard extends StatelessWidget {
             onChanged: onToggle,
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 240),
+            duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
             child: reminder.enabled
                 ? Column(
                     children: [
-                      const Divider(height: 1, indent: 14, endIndent: 14),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '提前提醒时间',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: List.generate(
-                                reminderLeadOptions.length,
-                                (i) {
-                                  final minutes = reminderLeadOptions[i];
-                                  final selected =
-                                      reminder.leadMinutes == minutes;
-                                  return Expanded(
-                                    child: Padding(
-                                      padding: EdgeInsets.only(
-                                        right: i ==
-                                                reminderLeadOptions.length - 1
-                                            ? 0
-                                            : 8,
-                                      ),
-                                      child: TactileBounce(
-                                        pressedScale: 0.92,
-                                        child: AnimatedContainer(
-                                          duration:
-                                              const Duration(milliseconds: 180),
-                                          decoration: BoxDecoration(
-                                            gradient: selected
-                                                ? harmonizedAccentGradient(
-                                                    accent,
-                                                    brightness:
-                                                        theme.brightness,
-                                                    hueShift: -10,
-                                                  )
-                                                : null,
-                                            color: selected
-                                                ? null
-                                                : palette.surfaceSubtle,
-                                            borderRadius:
-                                                BorderRadius.circular(11),
-                                            border: Border.all(
-                                              color: selected
-                                                  ? Colors.transparent
-                                                  : palette.cardBorder,
-                                            ),
-                                          ),
-                                          child: Material(
-                                            color: Colors.transparent,
-                                            borderRadius:
-                                                BorderRadius.circular(11),
-                                            clipBehavior: Clip.antiAlias,
-                                            child: InkWell(
-                                              onTap: () =>
-                                                  onSelectLead(minutes),
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  vertical: 9,
-                                                ),
-                                                child: Center(
-                                                  child: Text(
-                                                    '$minutes 分',
-                                                    style: theme
-                                                        .textTheme.labelMedium
-                                                        ?.copyWith(
-                                                      color: selected
-                                                          ? Colors.white
-                                                          : theme.colorScheme
-                                                              .onSurface,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      fontFeatures:
-                                                          kTabularFigures,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: palette.surfaceSubtle,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: reminderLeadOptions.map((minutes) {
+                              final selected = reminder.leadMinutes == minutes;
+                              return Expanded(
+                                child: GestureDetector(
+                                  onTap: () => onSelectLead(minutes),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? theme.colorScheme.surface
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: selected
+                                          ? Border.all(
+                                              color: palette.cardBorder,
+                                              width: 0.75,
+                                            )
+                                          : null,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        '$minutes 分钟',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                          color: selected
+                                              ? theme.colorScheme.onSurface
+                                              : theme
+                                                  .colorScheme.onSurfaceVariant,
+                                          fontWeight: selected
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                          fontFeatures: kTabularFigures,
                                         ),
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
                         ),
                       ),
                     ],
@@ -1243,100 +964,9 @@ class _ReminderCard extends StatelessWidget {
   }
 }
 
-/// 数据卡内并排的紧凑操作瓷砖（导出备份 / 从备份恢复）。
-class _CompactActionTile extends StatelessWidget {
-  final IconData icon;
-  final Color accent;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _CompactActionTile({
-    required this.icon,
-    required this.accent,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = HormonePalette.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return TactileBounce(
-      pressedScale: 0.95,
-      child: Material(
-        color: Color.alphaBlend(
-          accent.withAlpha(isDark ? 36 : 20),
-          palette.surfaceSubtle,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: accent.withAlpha(isDark ? 80 : 52),
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          splashColor: accent.withAlpha(36),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: accent.withAlpha(isDark ? 64 : 34),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(icon, size: 18, color: accent),
-                    ),
-                    const Spacer(),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 12,
-                      color: accent.withAlpha(170),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _UpdateTrailingBadge extends StatelessWidget {
+class _UpdateStatusIndicator extends StatelessWidget {
   final AppUpdateState state;
-  const _UpdateTrailingBadge({required this.state});
+  const _UpdateStatusIndicator({required this.state});
 
   @override
   Widget build(BuildContext context) {
@@ -1345,48 +975,37 @@ class _UpdateTrailingBadge extends StatelessWidget {
 
     if (state.isBusy) {
       return const SizedBox.square(
-        dimension: 20,
+        dimension: 18,
         child: CircularProgressIndicator(strokeWidth: 2),
       );
     }
     if (state.status == AppUpdateStatus.updateAvailable) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
         decoration: BoxDecoration(
-          gradient: harmonizedAccentGradient(
-            palette.liveAccent,
-            brightness: theme.brightness,
-            hueShift: -10,
-          ),
+          color: palette.liveAccentSoft,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           '有更新',
           style: theme.textTheme.labelSmall?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
+            color: palette.liveAccent,
+            fontWeight: FontWeight.w600,
           ),
         ),
       );
     }
     if (state.status == AppUpdateStatus.upToDate) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(
-          color: AppColors.success.withAlpha(32),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          '最新',
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: AppColors.success,
-            fontWeight: FontWeight.w700,
-          ),
+      return Text(
+        '已是最新',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       );
     }
     return Icon(
       Icons.chevron_right_rounded,
+      size: 18,
       color: theme.colorScheme.onSurfaceVariant,
     );
   }
@@ -1394,50 +1013,34 @@ class _UpdateTrailingBadge extends StatelessWidget {
 
 class _SectionHeader extends StatelessWidget {
   final String title;
-  final String? subtitle;
-
-  const _SectionHeader({required this.title, this.subtitle});
+  const _SectionHeader(this.title);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 2,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (subtitle != null)
-            Text(
-              subtitle!,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-        ],
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+      child: Text(
+        title,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+        ),
       ),
     );
   }
 }
 
-class _SettingsTile extends StatelessWidget {
+class _SettingsRow extends StatelessWidget {
   final IconData icon;
-  final Color accent;
   final String title;
   final String subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
 
-  const _SettingsTile({
+  const _SettingsRow({
     required this.icon,
-    required this.accent,
     required this.title,
     required this.subtitle,
     this.trailing,
@@ -1448,16 +1051,24 @@ class _SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      leading: _TintedIconBadge(icon: icon, accent: accent),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+      leading: Icon(
+        icon,
+        size: 20,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
       title: Text(
         title,
-        style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+        style: theme.textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w500,
+          fontSize: 15,
+        ),
       ),
       subtitle: Text(subtitle),
       trailing: trailing ??
           Icon(
             Icons.chevron_right_rounded,
+            size: 18,
             color: theme.colorScheme.onSurfaceVariant,
           ),
       onTap: onTap == null
@@ -1466,27 +1077,6 @@ class _SettingsTile extends StatelessWidget {
               AppHaptics.tap();
               onTap!();
             },
-    );
-  }
-}
-
-class _TintedIconBadge extends StatelessWidget {
-  final IconData icon;
-  final Color accent;
-
-  const _TintedIconBadge({required this.icon, required this.accent});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        color: accent.withAlpha(isDark ? 56 : 30),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(icon, size: 20, color: accent),
     );
   }
 }

@@ -137,7 +137,10 @@ class _ResultTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = HormonePalette.of(context);
-    final accent = Color(course.colorValue);
+    final accent = harmonizeCourseAccent(
+      Color(course.colorValue),
+      theme.brightness,
+    );
 
     final meta = [
       '周${_dayLabels[course.dayOfWeek - 1]} 第${course.startSection}-${course.endSection}节',
@@ -162,15 +165,10 @@ class _ResultTile extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 4,
-                  height: 36,
+                  width: 3.5,
+                  height: 34,
                   decoration: BoxDecoration(
-                    gradient: harmonizedAccentGradient(
-                      accent,
-                      brightness: theme.brightness,
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
+                    color: accent,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),

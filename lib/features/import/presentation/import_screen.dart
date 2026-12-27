@@ -120,68 +120,56 @@ class _IdleView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = HormonePalette.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: StaggeredEntrance(
-          duration: const Duration(milliseconds: 340),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 78,
-                height: 78,
-                decoration: BoxDecoration(
-                  gradient: harmonizedAccentGradient(
-                    theme.colorScheme.primary,
-                    brightness: theme.brightness,
-                    hueShift: 22,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: theme.colorScheme.primary.withAlpha(80),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.file_upload_outlined,
-                  size: 38,
-                  color: theme.colorScheme.onPrimary,
-                ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: palette.surfaceSubtle,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: palette.cardBorder),
               ),
-              const SizedBox(height: 22),
-              Text('从文件导入课程', style: theme.textTheme.titleLarge),
-              const SizedBox(height: 8),
-              Text(
-                '支持 .ics（日历导出）与 .json（课程模板）。',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                textAlign: TextAlign.center,
+              child: Icon(
+                Icons.file_upload_outlined,
+                size: 28,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 24),
-              TactileBounce(
-                child: FilledButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () {
-                          AppHaptics.cardPress();
-                          onPick();
-                        },
-                  icon: busy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.folder_open_rounded),
-                  label: Text(busy ? '请选择文件…' : '选择文件'),
-                ),
+            ),
+            const SizedBox(height: 18),
+            Text('从文件导入课程', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(
+              '支持 .ics（日历导出）与 .json（课程模板）。',
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 22),
+            TactileBounce(
+              child: FilledButton.icon(
+                onPressed: busy
+                    ? null
+                    : () {
+                        AppHaptics.cardPress();
+                        onPick();
+                      },
+                icon: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.folder_open_rounded),
+                label: Text(busy ? '请选择文件…' : '选择文件'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -351,43 +339,31 @@ class _DoneView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: StaggeredEntrance(
-          duration: const Duration(milliseconds: 420),
-          beginScale: 0.78,
-          curve: Curves.easeOutBack,
+          duration: const Duration(milliseconds: 240),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 82,
-                height: 82,
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
-                  gradient: harmonizedAccentGradient(
-                    AppColors.success,
-                    brightness: theme.brightness,
-                    hueShift: 18,
-                  ),
-                  borderRadius: BorderRadius.circular(26),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.success.withAlpha(90),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  color: AppColors.success.withAlpha(28),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.success.withAlpha(90)),
                 ),
                 child: const Icon(
                   Icons.check_rounded,
-                  size: 44,
-                  color: Colors.white,
+                  size: 32,
+                  color: AppColors.success,
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
               Text(
                 summary,
                 style: theme.textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               TactileBounce(
                 child: FilledButton(
                   onPressed: () {

@@ -114,13 +114,13 @@ void main() {
 
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('纯粹、轻盈的大学课程表'),
+      find.textContaining('纯粹、轻盈的大学课程表'),
       260,
       scrollable: scrollable,
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('纯粹、轻盈的大学课程表'), findsOneWidget);
+    expect(find.textContaining('纯粹、轻盈的大学课程表'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

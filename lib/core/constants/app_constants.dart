@@ -2,7 +2,7 @@
 class AppConstants {
   static const appName = 'hormone';
 
-  /// 课程卡片默认主题色（应用主蓝，ARGB）。
+  /// 课程卡片默认主题色（保持历史兼容，渲染层自动柔化适配当前主题）。
   static const int defaultCourseColor = 0xFF5B8DEF;
 
   /// 默认节次 -> 开始时间（24h），用于时间轴展示。
@@ -27,22 +27,22 @@ class AppConstants {
   /// 默认每节课时长（分钟）。
   static const int defaultSectionDuration = 45;
 
-  /// 课程卡片可选配色（柔和马卡龙色系，彼此可区分且深浅主题协调）。
-  /// 编辑页色板、导入自动配色、ICS 解析配色共用这一份，保证全 App 一致。
+  /// 课程卡片可选配色：低饱和莫兰迪矿物与日式手账淡彩，
+  /// 在素纸浅色与哑光墨石深色背景下都保持沉静和谐且彼此可辨。
   static const List<int> coursePalette = [
-    0xFF5B8DEF,
-    0xFF3FBFA8,
-    0xFFF2A25C,
-    0xFF9B8AFB,
-    0xFFEF6E8D,
-    0xFF4FA3E3,
-    0xFFE8BE50,
-    0xFF63C98D,
-    0xFFC08CE8,
-    0xFFF08C7C,
+    0xFF5D7B9D, // 雾岚蓝
+    0xFF5E8C7A, // 苔藓绿
+    0xFFC27A5E, // 赤陶橘
+    0xFF837396, // 烟紫
+    0xFFB36E7A, // 枯玫瑰
+    0xFF568692, // 青黛
+    0xFFB69554, // 麦穗黄
+    0xFF728E66, // 松叶绿
+    0xFF9C7B69, // 胡桃褐
+    0xFF6F7B8A, // 石墨青
   ];
 
-  /// 按序取色：导入课表时给相邻课程分配不同的柔和色。
+  /// 按序取色：导入课表时给相邻课程分配不同的低饱和色。
   static int courseAutoColor(int index) =>
       coursePalette[index % coursePalette.length];
 }

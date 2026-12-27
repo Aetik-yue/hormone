@@ -52,7 +52,8 @@ class _CourseEditScreenState extends ConsumerState<CourseEditScreen> {
 
   Course _applyDraftIfNeeded(Course base) {
     final draft = widget.quickDraft;
-    if (draft == null || (widget.courseId != null && widget.courseId!.isNotEmpty)) {
+    if (draft == null ||
+        (widget.courseId != null && widget.courseId!.isNotEmpty)) {
       return base;
     }
     return base.copyWith(
@@ -91,25 +92,21 @@ class _CourseEditScreenState extends ConsumerState<CourseEditScreen> {
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: TactileBounce(
-                pressedScale: 0.92,
-                enabled: !_saving,
-                child: FilledButton(
-                  onPressed: _saving ? null : () => _save(context),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(64, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+              child: FilledButton(
+                onPressed: _saving ? null : () => _save(context),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(60, 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: _saving
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('保存'),
                 ),
+                child: _saving
+                    ? const SizedBox.square(
+                        dimension: 15,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('保存'),
               ),
             ),
           ],
@@ -295,7 +292,6 @@ class _CourseFormBodyState extends ConsumerState<CourseFormBody> {
     final sectionTimes = ref.watch(sectionTimesProvider);
     final theme = Theme.of(context);
     final palette = HormonePalette.of(context);
-    final courseAccent = Color(course.colorValue);
 
     final previewCourse = course.copyWith(
       name: course.name.trim().isEmpty ? '课程名称预览' : course.name.trim(),
@@ -312,446 +308,335 @@ class _CourseFormBodyState extends ConsumerState<CourseFormBody> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
       children: [
-        // ── 实时柔光预览卡（随所选课程色平滑变色） ──
-        StaggeredEntrance(
-          index: 0,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.alphaBlend(
-                    courseAccent.withAlpha(
-                      theme.brightness == Brightness.dark ? 40 : 24,
-                    ),
-                    theme.colorScheme.surface,
+        // ── 素纸实时卡片预览 ──
+        _FormSectionCard(
+          child: Row(
+            children: [
+              SizedBox(
+                width: 68,
+                height: 84,
+                child: IgnorePointer(
+                  child: CourseCard(
+                    course: previewCourse,
+                    onTap: _noop,
+                    onLongPress: _noop,
                   ),
-                  theme.colorScheme.surface,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: courseAccent.withAlpha(
-                  theme.brightness == Brightness.dark ? 110 : 80,
                 ),
               ),
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 72,
-                  height: 88,
-                  child: IgnorePointer(
-                    child: CourseCard(
-                      course: previewCourse,
-                      onTap: _noop,
-                      onLongPress: _noop,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        course.name.trim().isEmpty
-                            ? '未命名课程'
-                            : course.name.trim(),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${_weekdayLabels[course.dayOfWeek - 1]} · 第${course.startSection}-${course.endSection}节'
-                        '${clockRange != null ? ' ($clockRange)' : ''}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: kTabularFigures,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '已选 ${course.weeks.length} 周'
-                        '${(course.location?.trim().isNotEmpty ?? false) ? ' · ${course.location!.trim()}' : ''}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontFeatures: kTabularFigures,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // ── 基本信息 ──
-        StaggeredEntrance(
-          index: 1,
-          child: _FormSectionCard(
-            title: '基本信息',
-            child: Column(
-              children: [
-                TextField(
-                  controller: _nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '课程名称',
-                    hintText: '如：高等数学',
-                    prefixIcon: Icon(Icons.book_outlined, size: 20),
-                  ),
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _locationCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '教室',
-                    hintText: '选填，如：教三-201',
-                    prefixIcon: Icon(Icons.location_on_outlined, size: 20),
-                  ),
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _teacherCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '教师',
-                    hintText: '选填',
-                    prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
-                  ),
-                  textInputAction: TextInputAction.next,
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // ── 时间安排（带滑动渐变指示条的星期选择器） ──
-        StaggeredEntrance(
-          index: 2,
-          child: _FormSectionCard(
-            title: '时间安排',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _SlidingWeekdayBar(
-                  selectedDay: course.dayOfWeek,
-                  onSelected: (day) {
-                    AppHaptics.tap();
-                    ref.read(courseFormProvider.notifier).setDayOfWeek(day);
-                    widget.onChanged?.call();
-                  },
-                ),
-                const SizedBox(height: 14),
-                Row(
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: _SectionDropdown(
-                        label: '起始节次',
-                        value: course.startSection,
-                        sectionTimes: sectionTimes,
-                        onChanged: (v) {
-                          if (v == null) return;
-                          AppHaptics.tap();
-                          ref
-                              .read(courseFormProvider.notifier)
-                              .setStartSection(v);
-                          widget.onChanged?.call();
-                        },
+                    Text(
+                      course.name.trim().isEmpty ? '未命名课程' : course.name.trim(),
+                      style: theme.textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '${_weekdayLabels[course.dayOfWeek - 1]} · 第${course.startSection}-${course.endSection}节'
+                      '${clockRange != null ? ' ($clockRange)' : ''}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontFeatures: kTabularFigures,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _SectionDropdown(
-                        label: '结束节次',
-                        value: course.endSection,
-                        sectionTimes: sectionTimes,
-                        onChanged: (v) {
-                          if (v == null) return;
-                          AppHaptics.tap();
-                          ref
-                              .read(courseFormProvider.notifier)
-                              .setEndSection(v);
-                          widget.onChanged?.call();
-                        },
+                    const SizedBox(height: 3),
+                    Text(
+                      '已选 ${course.weeks.length} 周'
+                      '${(course.location?.trim().isNotEmpty ?? false) ? ' · ${course.location!.trim()}' : ''}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontFeatures: kTabularFigures,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+
+        // ── 基本信息 ──
+        _FormSectionCard(
+          title: '基本信息',
+          child: Column(
+            children: [
+              TextField(
+                controller: _nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: '课程名称',
+                  hintText: '如：高等数学',
+                ),
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _locationCtrl,
+                decoration: const InputDecoration(
+                  labelText: '教室',
+                  hintText: '选填，如：教三-201',
+                ),
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _teacherCtrl,
+                decoration: const InputDecoration(
+                  labelText: '教师',
+                  hintText: '选填',
+                ),
+                textInputAction: TextInputAction.next,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // ── 时间安排（素雅滑块分段星期条） ──
+        _FormSectionCard(
+          title: '时间安排',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SlidingWeekdayBar(
+                selectedDay: course.dayOfWeek,
+                onSelected: (day) {
+                  AppHaptics.tap();
+                  ref.read(courseFormProvider.notifier).setDayOfWeek(day);
+                  widget.onChanged?.call();
+                },
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: _SectionDropdown(
+                      label: '起始节次',
+                      value: course.startSection,
+                      sectionTimes: sectionTimes,
+                      onChanged: (v) {
+                        if (v == null) return;
+                        AppHaptics.tap();
+                        ref
+                            .read(courseFormProvider.notifier)
+                            .setStartSection(v);
+                        widget.onChanged?.call();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _SectionDropdown(
+                      label: '结束节次',
+                      value: course.endSection,
+                      sectionTimes: sectionTimes,
+                      onChanged: (v) {
+                        if (v == null) return;
+                        AppHaptics.tap();
+                        ref.read(courseFormProvider.notifier).setEndSection(v);
+                        widget.onChanged?.call();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
 
         // ── 上课周次 ──
-        StaggeredEntrance(
-          index: 3,
-          child: _FormSectionCard(
-            title: '上课周次',
-            trailing: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: Container(
-                key: ValueKey(course.weeks.length),
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '已选 ${course.weeks.length} 周',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: kTabularFigures,
-                  ),
-                ),
-              ),
+        _FormSectionCard(
+          title: '上课周次',
+          trailing: Text(
+            '已选 ${course.weeks.length} 周',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontFeatures: kTabularFigures,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    _QuickWeekPill(
-                      label: '全选',
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  _QuickWeekPill(
+                    label: '全选',
+                    onTap: () {
+                      AppHaptics.tap();
+                      ref.read(courseFormProvider.notifier).setAllWeeks(
+                            List.generate(totalWeeks, (i) => i + 1),
+                          );
+                      widget.onChanged?.call();
+                    },
+                  ),
+                  _QuickWeekPill(
+                    label: '单周',
+                    onTap: () {
+                      AppHaptics.tap();
+                      ref
+                          .read(courseFormProvider.notifier)
+                          .setOddWeeks(totalWeeks);
+                      widget.onChanged?.call();
+                    },
+                  ),
+                  _QuickWeekPill(
+                    label: '双周',
+                    onTap: () {
+                      AppHaptics.tap();
+                      ref
+                          .read(courseFormProvider.notifier)
+                          .setEvenWeeks(totalWeeks);
+                      widget.onChanged?.call();
+                    },
+                  ),
+                  _QuickWeekPill(
+                    label: '反选',
+                    onTap: () {
+                      AppHaptics.tap();
+                      ref
+                          .read(courseFormProvider.notifier)
+                          .invertWeeks(totalWeeks);
+                      widget.onChanged?.call();
+                    },
+                  ),
+                  _QuickWeekPill(
+                    label: '清空',
+                    onTap: () {
+                      AppHaptics.tap();
+                      ref.read(courseFormProvider.notifier).clearWeeks();
+                      widget.onChanged?.call();
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 6,
+                  mainAxisSpacing: 7,
+                  crossAxisSpacing: 7,
+                  childAspectRatio: 1.25,
+                ),
+                itemCount: totalWeeks,
+                itemBuilder: (context, i) {
+                  final w = i + 1;
+                  final selected = course.weeks.contains(w);
+                  return Material(
+                    color: selected
+                        ? theme.colorScheme.primary
+                        : palette.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(8),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
                       onTap: () {
                         AppHaptics.tap();
-                        ref.read(courseFormProvider.notifier).setAllWeeks(
-                              List.generate(totalWeeks, (i) => i + 1),
+                        ref.read(courseFormProvider.notifier).toggleWeek(
+                              w,
+                              maxWeek: math.max(40, totalWeeks),
                             );
                         widget.onChanged?.call();
                       },
-                    ),
-                    _QuickWeekPill(
-                      label: '单周',
-                      onTap: () {
-                        AppHaptics.tap();
-                        ref
-                            .read(courseFormProvider.notifier)
-                            .setOddWeeks(totalWeeks);
-                        widget.onChanged?.call();
-                      },
-                    ),
-                    _QuickWeekPill(
-                      label: '双周',
-                      onTap: () {
-                        AppHaptics.tap();
-                        ref
-                            .read(courseFormProvider.notifier)
-                            .setEvenWeeks(totalWeeks);
-                        widget.onChanged?.call();
-                      },
-                    ),
-                    _QuickWeekPill(
-                      label: '反选',
-                      onTap: () {
-                        AppHaptics.tap();
-                        ref
-                            .read(courseFormProvider.notifier)
-                            .invertWeeks(totalWeeks);
-                        widget.onChanged?.call();
-                      },
-                    ),
-                    _QuickWeekPill(
-                      label: '清空',
-                      onTap: () {
-                        AppHaptics.tap();
-                        ref.read(courseFormProvider.notifier).clearWeeks();
-                        widget.onChanged?.call();
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 6,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 1.25,
-                  ),
-                  itemCount: totalWeeks,
-                  itemBuilder: (context, i) {
-                    final w = i + 1;
-                    final selected = course.weeks.contains(w);
-                    return TactileBounce(
-                      pressedScale: 0.88,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
-                        decoration: BoxDecoration(
-                          gradient: selected
-                              ? harmonizedAccentGradient(
-                                  theme.colorScheme.primary,
-                                  brightness: theme.brightness,
-                                  hueShift: 18,
-                                )
-                              : null,
-                          color: selected ? null : palette.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: selected
-                              ? [
-                                  BoxShadow(
-                                    color:
-                                        theme.colorScheme.primary.withAlpha(65),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () {
-                              AppHaptics.tap();
-                              ref
-                                  .read(courseFormProvider.notifier)
-                                  .toggleWeek(
-                                    w,
-                                    maxWeek: math.max(40, totalWeeks),
-                                  );
-                              widget.onChanged?.call();
-                            },
-                            child: Center(
-                              child: Text(
-                                '$w',
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  fontFeatures: kTabularFigures,
-                                  color: selected
-                                      ? theme.colorScheme.onPrimary
-                                      : theme.colorScheme.onSurface,
-                                  fontWeight: selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                ),
-                              ),
-                            ),
+                      child: Center(
+                        child: Text(
+                          '$w',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontFeatures: kTabularFigures,
+                            color: selected
+                                ? theme.colorScheme.onPrimary
+                                : theme.colorScheme.onSurface,
+                            fontWeight:
+                                selected ? FontWeight.w600 : FontWeight.w500,
                           ),
                         ),
                       ),
-                    );
-                  },
-                ),
-              ],
-            ),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
 
-        // ── 卡片配色（果冻弹跳 + 光晕色环） ──
-        StaggeredEntrance(
-          index: 4,
-          child: _FormSectionCard(
-            title: '卡片颜色',
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: AppConstants.coursePalette.map((c) {
-                final selected = course.colorValue == c;
-                final swatch = Color(c);
-                return GestureDetector(
-                  onTap: () {
-                    AppHaptics.tap();
-                    ref.read(courseFormProvider.notifier).setColor(c);
-                    widget.onChanged?.call();
-                  },
-                  child: AnimatedScale(
-                    scale: selected ? 1.14 : 1.0,
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutBack,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        gradient: harmonizedAccentGradient(
-                          swatch,
-                          brightness: theme.brightness,
-                          hueShift: 18,
-                        ),
-                        shape: BoxShape.circle,
-                        border: selected
-                            ? Border.all(
-                                color: theme.colorScheme.onSurface,
-                                width: 2.5,
-                              )
-                            : null,
-                        boxShadow: selected
-                            ? [
-                                BoxShadow(
-                                  color: swatch.withAlpha(140),
-                                  blurRadius: 10,
-                                  spreadRadius: 1.5,
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: selected
-                          ? const Icon(
-                              Icons.check_rounded,
-                              color: Colors.white,
-                              size: 19,
-                            )
-                          : null,
+        // ── 卡片配色（低饱和莫兰迪矿物色盘 + 素雅外环） ──
+        _FormSectionCard(
+          title: '卡片颜色',
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: AppConstants.coursePalette.map((c) {
+              final selected = course.colorValue == c;
+              final swatch = harmonizeCourseAccent(
+                Color(c),
+                theme.brightness,
+              );
+              return GestureDetector(
+                onTap: () {
+                  AppHaptics.tap();
+                  ref.read(courseFormProvider.notifier).setColor(c);
+                  widget.onChanged?.call();
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 34,
+                  height: 34,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected
+                          ? theme.colorScheme.primary
+                          : Colors.transparent,
+                      width: 1.6,
                     ),
                   ),
-                );
-              }).toList(),
-            ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: swatch,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
 
         // ── 备注 ──
-        StaggeredEntrance(
-          index: 5,
-          child: _FormSectionCard(
-            title: '备注',
-            child: TextField(
-              controller: _notesCtrl,
-              decoration: const InputDecoration(
-                hintText: '选填，如：实验课需自带电脑、教材版本等',
-              ),
-              maxLines: 3,
+        _FormSectionCard(
+          title: '备注',
+          child: TextField(
+            controller: _notesCtrl,
+            decoration: const InputDecoration(
+              hintText: '选填，如：实验课需自带电脑、教材版本等',
             ),
+            maxLines: 3,
           ),
         ),
 
         if (widget.isEdit) ...[
-          const SizedBox(height: 18),
-          TactileBounce(
-            child: OutlinedButton.icon(
-              onPressed: () => _delete(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: theme.colorScheme.error,
-                side: BorderSide(
-                  color: theme.colorScheme.error.withAlpha(120),
-                ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _delete(context),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+              side: BorderSide(
+                color: theme.colorScheme.error.withAlpha(110),
               ),
-              icon: const Icon(Icons.delete_outline_rounded, size: 19),
-              label: const Text('删除课程'),
             ),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+            label: const Text('删除课程'),
           ),
         ],
       ],
@@ -804,7 +689,7 @@ class _CourseFormBodyState extends ConsumerState<CourseFormBody> {
   }
 }
 
-/// 带滑动渐变胶囊指示器的七天星期选择条。
+/// 素雅凹槽滑动分段星期条（纯平纸面滑块，无渐变光晕）。
 class _SlidingWeekdayBar extends StatelessWidget {
   final int selectedDay;
   final ValueChanged<int> onSelected;
@@ -821,12 +706,11 @@ class _SlidingWeekdayBar extends StatelessWidget {
     final alignX = -1.0 + ((selectedDay - 1) / 6.0) * 2.0;
 
     return Container(
-      height: 42,
+      height: 38,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: palette.surfaceSubtle,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: palette.cardBorder, width: 0.8),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -834,26 +718,19 @@ class _SlidingWeekdayBar extends StatelessWidget {
           return Stack(
             children: [
               AnimatedAlign(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutBack,
+                duration: const Duration(milliseconds: 190),
+                curve: Curves.easeOutCubic,
                 alignment: Alignment(alignX, 0),
                 child: Container(
                   width: itemWidth,
                   height: double.infinity,
                   decoration: BoxDecoration(
-                    gradient: harmonizedAccentGradient(
-                      theme.colorScheme.primary,
-                      brightness: theme.brightness,
-                      hueShift: 18,
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(7.5),
+                    border: Border.all(
+                      color: palette.cardBorder,
+                      width: 0.75,
                     ),
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.colorScheme.primary.withAlpha(80),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -863,20 +740,18 @@ class _SlidingWeekdayBar extends StatelessWidget {
                   final selected = day == selectedDay;
                   return Expanded(
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(7.5),
                       onTap: () => onSelected(day),
                       child: Center(
-                        child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 180),
-                          style: theme.textTheme.labelMedium!.copyWith(
+                        child: Text(
+                          _weekdayShortLabels[i],
+                          semanticsLabel: _weekdayLabels[i],
+                          style: theme.textTheme.labelMedium?.copyWith(
                             color: selected
-                                ? theme.colorScheme.onPrimary
-                                : theme.colorScheme.onSurface,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          child: Text(
-                            _weekdayShortLabels[i],
-                            semanticsLabel: _weekdayLabels[i],
+                                ? theme.colorScheme.onSurface
+                                : theme.colorScheme.onSurfaceVariant,
+                            fontWeight:
+                                selected ? FontWeight.w600 : FontWeight.w500,
                           ),
                         ),
                       ),
@@ -911,7 +786,7 @@ class _FormSectionCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -920,8 +795,9 @@ class _FormSectionCard extends StatelessWidget {
                 children: [
                   Text(
                     title!,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const Spacer(),
@@ -948,22 +824,22 @@ class _QuickWeekPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = HormonePalette.of(context);
-    return TactileBounce(
-      pressedScale: 0.9,
-      child: Material(
-        color: palette.surfaceSubtle,
+    return Material(
+      color: palette.surfaceSubtle,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(999),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
+        side: BorderSide(color: palette.cardBorder, width: 0.75),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          child: Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),

@@ -20,7 +20,7 @@ import 'course_detail_sheet.dart';
 const double _sectionHeight = 56.0;
 
 /// 卡片与节格之间的留白。
-const double _cardInset = 3.5;
+const double _cardInset = 3.0;
 
 /// 冲突并排卡片之间的横向间距。
 const double _conflictGap = 2.0;
@@ -28,10 +28,10 @@ const double _conflictGap = 2.0;
 /// 左侧时间轴宽度（与无障碍及滚动测试契约保持一致）。
 const double _timeAxisWidth = 40.0;
 
-/// 周视图课程表：固定星期表头 + 左侧节次时间轴 + 7 天模块化课表网格。
+/// 周视图课程表：固定星期表头 + 左侧节次时间轴 + 7 天素纸方格网。
 ///
-/// 支持冲突课程并排排布、上午/下午/晚间时段节律分界线、当日实时时间线、
-/// 卡片对角波浪入场与弹性按压，以及空白格「轻点预览 `+`、再点或长按直达预填加课」。
+/// 采用极简手账/方格纸结构：低饱和调和课程块、午休/晚休时段细线、
+/// 当日赤陶朱印实时时间线、冲突课程并排与空白格轻点快捷加课。
 class WeekView extends ConsumerStatefulWidget {
   final int selectedWeek;
   final VoidCallback? onImport;
@@ -104,7 +104,6 @@ class _WeekViewState extends ConsumerState<WeekView> {
     final palette = HormonePalette.of(context);
     final coursesAsync = ref.watch(scheduleCoursesProvider);
     final sectionTimes = ref.watch(sectionTimesProvider);
-    // 只取一次当前日期，避免多次 DateTime.now() 在午夜边界不一致。
     final todayDate = ref.watch(scheduleDateProvider);
     final liveNow = DateTime(
       todayDate.year,
@@ -115,15 +114,11 @@ class _WeekViewState extends ConsumerState<WeekView> {
     );
     final todayWeekday = todayDate.weekday; // 1..7
 
-    // 节高随系统字号缩放（clamp 1.0–1.6）：大字号下自动加高避免挤压。
     final sectionHeight = _sectionHeight *
         (MediaQuery.textScalerOf(context).scale(12) / 12).clamp(1.0, 1.6);
 
-    // 学期开学日期，用于推算选中周每天的实际日期。
     final semester = ref.watch(activeSemesterProvider).valueOrNull;
     final semesterStart = semester?.scheduleStart(todayDate);
-    // 仅当查看的是当前周时，才高亮"今天"所在列（避免查看历史/未来周时
-    // 误高亮某一天的日期）。currentWeek>0 防御开学前误判。
     final currentWeek = semesterStart != null
         ? computeCurrentWeek(semesterStart, todayDate)
         : 0;
@@ -135,22 +130,13 @@ class _WeekViewState extends ConsumerState<WeekView> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
         border: Border(
-          top: BorderSide(color: palette.cardBorder, width: 1),
+          top: BorderSide(color: palette.cardBorder, width: 0.8),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.primary.withAlpha(
-              theme.brightness == Brightness.dark ? 18 : 12,
-            ),
-            blurRadius: 18,
-            offset: const Offset(0, -4),
-          ),
-        ],
       ),
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
         child: Column(
           children: [
             _DayHeaderRow(
@@ -159,7 +145,7 @@ class _WeekViewState extends ConsumerState<WeekView> {
               selectedWeek: widget.selectedWeek,
               isCurrentWeek: isCurrentWeek,
             ),
-            Divider(height: 1, thickness: 0.8, color: palette.cardBorder),
+            Divider(height: 1, thickness: 0.75, color: palette.cardBorder),
             Expanded(
               child: coursesAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -336,7 +322,7 @@ class _WeekViewState extends ConsumerState<WeekView> {
   }
 }
 
-/// 顶部星期表头：左上角显示月份，每列星期下方显示日期；今天以渐变珊瑚胶囊高亮。
+/// 顶部星期表头：左上角显示月份，今天日期用一抹素雅赤陶朱印色标出。
 class _DayHeaderRow extends StatelessWidget {
   final int todayWeekday;
   final DateTime? semesterStart;
@@ -383,7 +369,7 @@ class _DayHeaderRow extends StatelessWidget {
                           monthLabel,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             fontSize: 10.5,
                             fontFeatures: kTabularFigures,
                           ),
@@ -399,7 +385,7 @@ class _DayHeaderRow extends StatelessWidget {
             final isWeekend = day >= 6;
             final date = hasDates ? dates[i] : null;
             final mutedColor = isWeekend
-                ? theme.colorScheme.onSurfaceVariant.withAlpha(175)
+                ? theme.colorScheme.onSurfaceVariant.withAlpha(170)
                 : theme.colorScheme.onSurfaceVariant;
 
             return Expanded(
@@ -412,34 +398,21 @@ class _DayHeaderRow extends StatelessWidget {
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontSize: 11.5,
                         height: 1.1,
-                        fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isToday ? FontWeight.w600 : FontWeight.w500,
                         color: isToday ? palette.liveAccent : mutedColor,
                       ),
                     ),
                     if (date != null) ...[
                       const SizedBox(height: 3),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
+                      Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 6.5,
+                          horizontal: 6,
                           vertical: 1.5,
                         ),
                         decoration: isToday
                             ? BoxDecoration(
-                                gradient: harmonizedAccentGradient(
-                                  palette.liveAccent,
-                                  brightness: theme.brightness,
-                                  hueShift: -12,
-                                ),
+                                color: palette.liveAccent,
                                 borderRadius: BorderRadius.circular(999),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: palette.liveAccent.withAlpha(90),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
                               )
                             : null,
                         child: Text(
@@ -448,11 +421,11 @@ class _DayHeaderRow extends StatelessWidget {
                             fontSize: 10.5,
                             height: 1.05,
                             fontWeight:
-                                isToday ? FontWeight.w700 : FontWeight.w600,
+                                isToday ? FontWeight.w600 : FontWeight.w500,
                             fontFeatures: kTabularFigures,
                             color: isToday
                                 ? theme.colorScheme.onTertiary
-                                : mutedColor.withAlpha(210),
+                                : mutedColor.withAlpha(205),
                           ),
                         ),
                       ),
@@ -468,7 +441,7 @@ class _DayHeaderRow extends StatelessWidget {
   }
 }
 
-/// 左侧节次 + 该节起止时间（上下排列，使用自定义时间表与等宽数字）。
+/// 左侧节次 + 起止时间（上下排列，等宽数字）。
 class _TimeAxis extends StatelessWidget {
   final double totalHeight;
   final double sectionHeight;
@@ -504,10 +477,10 @@ class _TimeAxis extends StatelessWidget {
           final isActive = activeSection == section;
           final numberColor = isActive
               ? palette.liveAccent
-              : theme.colorScheme.onSurface.withAlpha(190);
+              : theme.colorScheme.onSurface.withAlpha(185);
           final clockColor = isActive
-              ? palette.liveAccent.withAlpha(210)
-              : theme.colorScheme.onSurfaceVariant.withAlpha(175);
+              ? palette.liveAccent.withAlpha(205)
+              : theme.colorScheme.onSurfaceVariant.withAlpha(170);
 
           return Positioned(
             top: i * sectionHeight,
@@ -520,8 +493,8 @@ class _TimeAxis extends StatelessWidget {
                   bottom: BorderSide(
                     color: isBreakAfter
                         ? palette.periodDivider
-                        : palette.gridLine.withAlpha(130),
-                    width: isBreakAfter ? 1.2 : 0.5,
+                        : palette.gridLine.withAlpha(140),
+                    width: isBreakAfter ? 1.1 : 0.5,
                   ),
                 ),
               ),
@@ -535,30 +508,16 @@ class _TimeAxis extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Container(
-                          padding: isActive
-                              ? const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1,
-                                )
-                              : EdgeInsets.zero,
-                          decoration: isActive
-                              ? BoxDecoration(
-                                  color: palette.liveAccentSoft,
-                                  borderRadius: BorderRadius.circular(5),
-                                )
-                              : null,
-                          child: Text(
-                            '$section',
-                            key: ValueKey('section-axis-$section'),
-                            semanticsLabel: '第$section节',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: numberColor,
-                              fontSize: 10.5,
-                              height: 1.05,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: kTabularFigures,
-                            ),
+                        Text(
+                          '$section',
+                          key: ValueKey('section-axis-$section'),
+                          semanticsLabel: '第$section节',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: numberColor,
+                            fontSize: 10.5,
+                            height: 1.05,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: kTabularFigures,
                           ),
                         ),
                         if (startTime.isNotEmpty) const SizedBox(height: 2.5),
@@ -596,7 +555,7 @@ class _TimeAxis extends StatelessWidget {
   }
 }
 
-/// 单日列：按节次定位课程卡片，支持冲突并排、时段节律线、空白格快捷加课与今日实时线。
+/// 单日列：素纸方格底网 + 冲突并排课程块 + 空白格快捷加课 + 当日实时细线。
 class _DayColumn extends StatelessWidget {
   final int day;
   final bool isToday;
@@ -636,7 +595,6 @@ class _DayColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final palette = HormonePalette.of(context);
     final placements = layoutDayCourses(courses);
 
@@ -644,18 +602,7 @@ class _DayColumn extends StatelessWidget {
       height: totalHeight,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: isToday
-            ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  palette.todayColumnWash,
-                  palette.todayColumnWash.withAlpha(
-                    theme.brightness == Brightness.dark ? 10 : 6,
-                  ),
-                ],
-              )
-            : null,
+        color: isToday ? palette.todayColumnWash : Colors.transparent,
         border: Border(
           left: BorderSide(color: palette.gridLine, width: 0.6),
         ),
@@ -667,7 +614,6 @@ class _DayColumn extends StatelessWidget {
           return Stack(
             clipBehavior: Clip.none,
             children: [
-              // 课表网格背景：同时承接空白格点按/长按快捷加课，位于课程卡片下方不干扰卡片交互。
               Positioned.fill(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -689,7 +635,7 @@ class _DayColumn extends StatelessWidget {
                                 color: isBreakAfter
                                     ? palette.periodDivider
                                     : palette.gridLine,
-                                width: isBreakAfter ? 1.2 : 0.6,
+                                width: isBreakAfter ? 1.1 : 0.55,
                               ),
                             ),
                           ),
@@ -740,27 +686,19 @@ class _DayColumn extends StatelessWidget {
                   left: left,
                   width: cardWidth,
                   height: height,
-                  child: StaggeredEntrance(
-                    index: (day - 1) + ((safeStart - 1) ~/ 2),
-                    stepDelay: const Duration(milliseconds: 20),
-                    duration: const Duration(milliseconds: 280),
-                    offsetY: 8,
-                    beginScale: 0.93,
-                    curve: Curves.easeOutBack,
-                    child: CourseCard(
-                      key: ValueKey(c.id),
-                      course: c,
-                      isOngoing: ongoing,
-                      onTap: () => onTapCourse(c),
-                      onLongPress: () => onLongPressCourse(c),
-                    ),
+                  child: CourseCard(
+                    key: ValueKey(c.id),
+                    course: c,
+                    isOngoing: ongoing,
+                    onTap: () => onTapCourse(c),
+                    onLongPress: () => onLongPressCourse(c),
                   ),
                 );
               }),
               if (currentTimeOffset != null)
                 Positioned(
                   key: const Key('week-view-current-time-line'),
-                  top: (currentTimeOffset! - 4).clamp(0.0, totalHeight - 8),
+                  top: (currentTimeOffset! - 3).clamp(0.0, totalHeight - 6),
                   left: 0,
                   right: 0,
                   child: IgnorePointer(
@@ -775,7 +713,7 @@ class _DayColumn extends StatelessWidget {
   }
 }
 
-/// 点选空白节次后弹出的渐变 `+` 幽灵格，再点一次即直达预填该星期与节次的编辑页。
+/// 空白格轻点后出现的素雅 `+` 占位块，再点一次即直达预填该星期节次的编辑页。
 class _EmptySlotGhostCard extends StatelessWidget {
   final VoidCallback onTap;
   const _EmptySlotGhostCard({required this.onTap});
@@ -783,41 +721,27 @@ class _EmptySlotGhostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final palette = HormonePalette.of(context);
     return StaggeredEntrance(
       index: 0,
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 160),
       offsetY: 0,
-      beginScale: 0.82,
-      curve: Curves.easeOutBack,
+      beginScale: 0.94,
       child: TactileBounce(
-        pressedScale: 0.92,
         child: Material(
-          color: Colors.transparent,
+          color: palette.surfaceSubtle,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: BorderSide(color: colors.primary, width: 1.4),
+            borderRadius: BorderRadius.circular(6.5),
+            side: BorderSide(color: theme.colorScheme.primary, width: 1.1),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            child: Ink(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    colors.primaryContainer.withAlpha(210),
-                    colors.primary.withAlpha(46),
-                  ],
-                ),
-              ),
-              child: Center(
-                child: Icon(
-                  Icons.add_rounded,
-                  size: 20,
-                  color: colors.primary,
-                ),
+            child: Center(
+              child: Icon(
+                Icons.add_rounded,
+                size: 18,
+                color: theme.colorScheme.primary,
               ),
             ),
           ),
@@ -827,7 +751,7 @@ class _EmptySlotGhostCard extends StatelessWidget {
   }
 }
 
-/// 今日列的「此时此刻」珊瑚红流光时间线。
+/// 今日列的极细赤陶色实时时间线（无光晕、干净克制）。
 class _CurrentTimeBeam extends StatelessWidget {
   final Color color;
   const _CurrentTimeBeam({required this.color});
@@ -835,37 +759,21 @@ class _CurrentTimeBeam extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 8,
+      height: 6,
       child: Row(
         children: [
           Container(
-            width: 7,
-            height: 7,
+            width: 5.5,
+            height: 5.5,
             decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: color.withAlpha(140),
-                  blurRadius: 6,
-                  spreadRadius: 1.5,
-                ),
-              ],
             ),
           ),
           Expanded(
             child: Container(
-              height: 1.8,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    color,
-                    color.withAlpha(200),
-                    color.withAlpha(110),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(99),
-              ),
+              height: 1.25,
+              color: color,
             ),
           ),
         ],
@@ -874,9 +782,10 @@ class _CurrentTimeBeam extends StatelessWidget {
   }
 }
 
-/// 课程卡片：渐变色轨 + 三段对角柔光卡面 + 果冻弹性按压 + 触感反馈。
+/// 课程卡片：扁平哑光手账淡彩 + 同色系深墨文字 + 精准窄圆角 + 实色细轨。
 ///
-/// 教室固定在卡片底部并保留多行空间；教师仅在高卡片中补充展示。
+/// 彻底移除渐变、白边高光与彩色阴影，无论旧色还是新莫兰迪色都在渲染层
+/// 自动调和融入当前素纸/墨石主题；教室固定底部保留多行空间。
 class CourseCard extends StatelessWidget {
   final Course course;
   final bool isOngoing;
@@ -896,25 +805,20 @@ class CourseCard extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = HormonePalette.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final accent = Color(course.colorValue);
+    final accent = harmonizeCourseAccent(
+      Color(course.colorValue),
+      theme.brightness,
+    );
     final surface = courseCardSurfaceColor(
       accent,
       theme.colorScheme,
       theme.brightness,
     );
-    final surfaceTop = Color.alphaBlend(
-      (isDark ? Colors.white : Colors.white).withAlpha(isDark ? 12 : 70),
-      surface,
-    );
-    final surfaceBottom = Color.alphaBlend(
-      accent.withAlpha(isDark ? 105 : 74),
-      theme.colorScheme.surface,
-    );
-    final foreground = courseCardForegroundColor(surface);
+    final foreground = courseCardTintedInk(accent, surface, theme.brightness);
     final border = isOngoing
         ? palette.liveAccent
         : Color.alphaBlend(
-            accent.withAlpha(isDark ? 132 : 98),
+            accent.withAlpha(isDark ? 92 : 68),
             surface,
           );
 
@@ -925,196 +829,135 @@ class CourseCard extends StatelessWidget {
       label: _semanticLabel,
       hint: '点击查看详情，长按编辑',
       child: TactileBounce(
-        pressedScale: 0.945,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(9.5),
-            boxShadow: isOngoing
-                ? [
-                    BoxShadow(
-                      color: palette.liveAccent.withAlpha(isDark ? 85 : 55),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: accent.withAlpha(isDark ? 28 : 22),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1.5),
-                    ),
-                  ],
-          ),
-          child: Material(
-            color: surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9.5),
-              side: BorderSide(
-                color: border,
-                width: isOngoing ? 1.45 : 0.8,
-              ),
+        pressedScale: 0.975,
+        child: Material(
+          color: surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6.5),
+            side: BorderSide(
+              color: border,
+              width: isOngoing ? 1.25 : 0.7,
             ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () {
-                AppHaptics.cardPress();
-                onTap();
-              },
-              onLongPress: () {
-                AppHaptics.longPress();
-                onLongPress();
-              },
-              splashColor: accent.withAlpha(46),
-              highlightColor: accent.withAlpha(22),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    stops: const [0.0, 0.45, 1.0],
-                    colors: [surfaceTop, surface, surfaceBottom],
-                  ),
-                ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final compactWidth = constraints.maxWidth < 56;
-                    final compactHeight = constraints.maxHeight < 64;
-                    final hasLocation =
-                        course.location?.trim().isNotEmpty ?? false;
-                    final hasTeacher =
-                        course.teacher?.trim().isNotEmpty ?? false;
-                    final showLocation =
-                        constraints.maxHeight >= 40 && hasLocation;
-                    final showTeacher = hasTeacher &&
-                        (constraints.maxHeight >= 132 ||
-                            (!showLocation && constraints.maxHeight >= 72));
-                    final fontSize = compactWidth ? 10.5 : 11.5;
-                    final locationLines = compactHeight ? 2 : 3;
-                    final locationFontSize = compactWidth ? 8.5 : 9.0;
-                    final locationHeight = showLocation
-                        ? locationLines * locationFontSize * 1.05 + 2
-                        : 0.0;
-                    final teacherHeight = showTeacher
-                        ? (compactWidth ? 8.5 : 9.0) * 1.15 + 2
-                        : 0.0;
-                    final detailHeight = locationHeight + teacherHeight;
-                    final verticalPadding =
-                        constraints.maxHeight < 56 ? 2.5 : 5.0;
-                    final titleHeight = constraints.maxHeight -
-                        verticalPadding * 2 -
-                        detailHeight;
-                    final titleLines =
-                        (titleHeight / (fontSize * 1.08)).floor().clamp(1, 4);
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              AppHaptics.cardPress();
+              onTap();
+            },
+            onLongPress: () {
+              AppHaptics.longPress();
+              onLongPress();
+            },
+            overlayColor: WidgetStatePropertyAll(accent.withAlpha(24)),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compactWidth = constraints.maxWidth < 56;
+                final compactHeight = constraints.maxHeight < 64;
+                final hasLocation =
+                    course.location?.trim().isNotEmpty ?? false;
+                final hasTeacher = course.teacher?.trim().isNotEmpty ?? false;
+                final showLocation = constraints.maxHeight >= 40 && hasLocation;
+                final showTeacher = hasTeacher &&
+                    (constraints.maxHeight >= 132 ||
+                        (!showLocation && constraints.maxHeight >= 72));
+                final fontSize = compactWidth ? 10.5 : 11.5;
+                final locationLines = compactHeight ? 2 : 3;
+                final locationFontSize = compactWidth ? 8.5 : 9.0;
+                final locationHeight = showLocation
+                    ? locationLines * locationFontSize * 1.05 + 2
+                    : 0.0;
+                final teacherHeight = showTeacher
+                    ? (compactWidth ? 8.5 : 9.0) * 1.15 + 2
+                    : 0.0;
+                final detailHeight = locationHeight + teacherHeight;
+                final verticalPadding = constraints.maxHeight < 56 ? 2.5 : 5.0;
+                final titleHeight = constraints.maxHeight -
+                    verticalPadding * 2 -
+                    detailHeight;
+                final titleLines =
+                    (titleHeight / (fontSize * 1.08)).floor().clamp(1, 4);
 
-                    return Stack(
-                      children: [
-                        // 顶部微高光镜面细线，赋予卡片温润亚克力质感。
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: 1,
-                          child: ColoredBox(
-                            color: Colors.white.withAlpha(isDark ? 24 : 130),
+                return Stack(
+                  children: [
+                    Positioned(
+                      key: const Key('course-card-color-rail'),
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: compactWidth ? 2.8 : 3.2,
+                      child: ColoredBox(color: accent),
+                    ),
+                    if (isOngoing)
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: Container(
+                          width: 4.5,
+                          height: 4.5,
+                          decoration: BoxDecoration(
+                            color: palette.liveAccent,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                        Positioned(
-                          key: const Key('course-card-color-rail'),
-                          left: 0,
-                          top: 0,
-                          bottom: 0,
-                          width: compactWidth ? 3 : 4,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: harmonizedAccentGradient(
-                                accent,
-                                brightness: theme.brightness,
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                hueShift: 18,
-                              ),
-                            ),
-                          ),
+                      ),
+                    Positioned.fill(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          compactWidth ? 6 : 7.5,
+                          verticalPadding,
+                          compactWidth ? 3 : 5,
+                          verticalPadding,
                         ),
-                        if (isOngoing)
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: palette.liveAccent,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: palette.liveAccent.withAlpha(150),
-                                    blurRadius: 4,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        Positioned.fill(
-                          child: Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              compactWidth ? 6 : 8,
-                              verticalPadding,
-                              compactWidth ? 3 : 5,
-                              verticalPadding,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Align(
-                                    alignment: Alignment.topLeft,
-                                    child: Text(
-                                      course.name,
-                                      key: const Key('course-card-name'),
-                                      maxLines: titleLines,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: fontSize,
-                                        height: 1.08,
-                                        letterSpacing:
-                                            compactWidth ? -0.35 : -0.15,
-                                        fontWeight: FontWeight.w700,
-                                        color: foreground,
-                                      ),
-                                    ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.topLeft,
+                                child: Text(
+                                  course.name,
+                                  key: const Key('course-card-name'),
+                                  maxLines: titleLines,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: fontSize,
+                                    height: 1.08,
+                                    letterSpacing:
+                                        compactWidth ? -0.35 : -0.15,
+                                    fontWeight: FontWeight.w700,
+                                    color: foreground,
                                   ),
                                 ),
-                                if (showTeacher)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 2),
-                                    child: _CourseCardMeta(
-                                      key: const Key('course-card-teacher'),
-                                      value: course.teacher!.trim(),
-                                      color: foreground.withAlpha(210),
-                                      fontSize: compactWidth ? 8.5 : 9,
-                                    ),
-                                  ),
-                                if (showLocation)
-                                  _CourseCardLocation(
-                                    value: course.location!.trim(),
-                                    color: foreground,
-                                    dividerColor: accent.withAlpha(
-                                      isDark ? 95 : 75,
-                                    ),
-                                    fontSize: locationFontSize,
-                                    maxLines: locationLines,
-                                  ),
-                              ],
+                              ),
                             ),
-                          ),
+                            if (showTeacher)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 2),
+                                child: _CourseCardMeta(
+                                  key: const Key('course-card-teacher'),
+                                  value: course.teacher!.trim(),
+                                  color: foreground.withAlpha(190),
+                                  fontSize: compactWidth ? 8.5 : 9,
+                                ),
+                              ),
+                            if (showLocation)
+                              _CourseCardLocation(
+                                value: course.location!.trim(),
+                                color: foreground.withAlpha(225),
+                                dividerColor: accent.withAlpha(
+                                  isDark ? 68 : 48,
+                                ),
+                                fontSize: locationFontSize,
+                                maxLines: locationLines,
+                              ),
+                          ],
                         ),
-                      ],
-                    );
-                  },
-                ),
-              ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -1136,7 +979,7 @@ class CourseCard extends StatelessWidget {
   }
 }
 
-/// 固定在课程卡片底部的教室区；细分隔线让扫视时能快速定位关键信息。
+/// 固定在课程卡片底部的教室区；极细分隔线帮助快速扫视。
 class _CourseCardLocation extends StatelessWidget {
   final String value;
   final Color color;
@@ -1160,7 +1003,7 @@ class _CourseCardLocation extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
-            top: BorderSide(color: dividerColor, width: 0.6),
+            top: BorderSide(color: dividerColor, width: 0.5),
           ),
         ),
         child: Align(
@@ -1213,37 +1056,57 @@ class _CourseCardMeta extends StatelessWidget {
   }
 }
 
-/// 将课程色混入主题表面，降低一屏七列课程块的色彩噪声。
+/// 将课程色轻柔混入纸面，保持低饱和淡彩手账质感。
 Color courseCardSurfaceColor(
   Color accent,
   ColorScheme colorScheme,
   Brightness brightness,
 ) {
-  final alpha = brightness == Brightness.dark ? 66 : 42;
+  final alpha = brightness == Brightness.dark ? 54 : 36;
   return Color.alphaBlend(accent.withAlpha(alpha), colorScheme.surface);
+}
+
+/// 生成与课程色同色相的深墨/暖白前景色，既与淡彩卡面浑然一体又确保高对比度。
+Color courseCardTintedInk(
+  Color accent,
+  Color surface,
+  Brightness brightness,
+) {
+  final hsl = HSLColor.fromColor(accent);
+  final candidate = brightness == Brightness.dark
+      ? hsl
+          .withSaturation((hsl.saturation * 0.42).clamp(0.06, 0.24))
+          .withLightness(0.92)
+          .toColor()
+      : hsl
+          .withSaturation((hsl.saturation * 0.55).clamp(0.10, 0.34))
+          .withLightness(0.18)
+          .toColor();
+  if (_contrastRatio(candidate, surface) >= 5.5) {
+    return candidate;
+  }
+  return courseCardForegroundColor(surface);
 }
 
 /// 在深色墨水和白色之间选择对比度更高的课程卡片前景色。
 Color courseCardForegroundColor(Color background) {
-  const darkInk = Color(0xFF101522);
+  const darkInk = Color(0xFF1A1917);
   const lightInk = Colors.white;
-  final backgroundLuminance = background.computeLuminance();
-
-  double contrast(Color foreground) {
-    final foregroundLuminance = foreground.computeLuminance();
-    final lighter = foregroundLuminance > backgroundLuminance
-        ? foregroundLuminance
-        : backgroundLuminance;
-    final darker = foregroundLuminance > backgroundLuminance
-        ? backgroundLuminance
-        : foregroundLuminance;
-    return (lighter + 0.05) / (darker + 0.05);
-  }
-
-  return contrast(darkInk) >= contrast(lightInk) ? darkInk : lightInk;
+  return _contrastRatio(darkInk, background) >=
+          _contrastRatio(lightInk, background)
+      ? darkInk
+      : lightInk;
 }
 
-/// 无课程时的友好空状态。区分"无任何课程"和"本周无课"。
+double _contrastRatio(Color foreground, Color background) {
+  final fg = foreground.computeLuminance();
+  final bg = background.computeLuminance();
+  final lighter = fg > bg ? fg : bg;
+  final darker = fg > bg ? bg : fg;
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/// 无课程时的素雅空状态。区分"无任何课程"和"本周无课"。
 class _EmptyWeekHint extends StatelessWidget {
   final bool hasAnyCourses;
   final VoidCallback? onImport;
@@ -1257,96 +1120,77 @@ class _EmptyWeekHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final palette = HormonePalette.of(context);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-        child: StaggeredEntrance(
-          duration: const Duration(milliseconds: 340),
-          offsetY: 16,
-          beginScale: 0.94,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
-                  gradient: harmonizedAccentGradient(
-                    colors.primary,
-                    brightness: theme.brightness,
-                    hueShift: 24,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.primary.withAlpha(
-                        theme.brightness == Brightness.dark ? 85 : 65,
-                      ),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  hasAnyCourses
-                      ? Icons.wb_sunny_outlined
-                      : Icons.calendar_today_outlined,
-                  size: 34,
-                  color: colors.onPrimary,
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: palette.surfaceSubtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.cardBorder),
               ),
-              const SizedBox(height: 18),
-              Text(
-                hasAnyCourses ? '本周暂无课程' : '尚未导入课程',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
+              child: Icon(
                 hasAnyCourses
-                    ? '当前周次没有安排课程，左右滑动查看其他周次'
-                    : '从学校教务系统一键抓取，或导入课表文件与手动添加',
-                style: theme.textTheme.bodySmall,
-                textAlign: TextAlign.center,
+                    ? Icons.wb_sunny_outlined
+                    : Icons.calendar_today_outlined,
+                size: 24,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              if (!hasAnyCourses &&
-                  (onImport != null || onWebViewImport != null)) ...[
-                const SizedBox(height: 22),
-                if (onWebViewImport != null)
-                  TactileBounce(
-                    child: SizedBox(
-                      width: 224,
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          AppHaptics.cardPress();
-                          onWebViewImport!();
-                        },
-                        icon: const Icon(Icons.school_outlined, size: 18),
-                        label: const Text('从教务导入'),
-                      ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              hasAnyCourses ? '本周暂无课程' : '尚未导入课程',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              hasAnyCourses
+                  ? '当前周次没有安排，左右滑动查看其他周次'
+                  : '从教务系统导入、导入课表文件或手动添加',
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+            if (!hasAnyCourses &&
+                (onImport != null || onWebViewImport != null)) ...[
+              const SizedBox(height: 20),
+              if (onWebViewImport != null)
+                TactileBounce(
+                  child: SizedBox(
+                    width: 212,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        AppHaptics.cardPress();
+                        onWebViewImport!();
+                      },
+                      icon: const Icon(Icons.school_outlined, size: 18),
+                      label: const Text('从教务导入'),
                     ),
                   ),
-                if (onWebViewImport != null && onImport != null)
-                  const SizedBox(height: 10),
-                if (onImport != null)
-                  TactileBounce(
-                    child: SizedBox(
-                      width: 224,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          AppHaptics.tap();
-                          onImport!();
-                        },
-                        icon: const Icon(Icons.upload_file_outlined, size: 18),
-                        label: const Text('导入课表'),
-                      ),
+                ),
+              if (onWebViewImport != null && onImport != null)
+                const SizedBox(height: 10),
+              if (onImport != null)
+                TactileBounce(
+                  child: SizedBox(
+                    width: 212,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        AppHaptics.tap();
+                        onImport!();
+                      },
+                      icon: const Icon(Icons.upload_file_outlined, size: 18),
+                      label: const Text('导入课表'),
                     ),
                   ),
-              ],
+                ),
             ],
-          ),
+          ],
         ),
       ),
     );

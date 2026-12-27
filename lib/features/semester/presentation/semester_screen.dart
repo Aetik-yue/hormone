@@ -183,22 +183,22 @@ class _SemesterCard extends StatelessWidget {
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                                horizontal: 7.5,
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                gradient: harmonizedAccentGradient(
-                                  theme.colorScheme.primary,
-                                  brightness: theme.brightness,
-                                  hueShift: 18,
-                                ),
+                                color: palette.surfaceSubtle,
                                 borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: theme.colorScheme.primary,
+                                  width: 0.9,
+                                ),
                               ),
                               child: Text(
                                 '当前',
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onPrimary,
-                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.onSurface,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
@@ -248,28 +248,19 @@ class _SemesterCard extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(999),
                         child: SizedBox(
-                          height: 5,
+                          height: 2.5,
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              ColoredBox(color: palette.surfaceSubtle),
+                              ColoredBox(color: palette.cardBorder),
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: FractionallySizedBox(
                                   widthFactor: progress,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: isActive
-                                          ? harmonizedAccentGradient(
-                                              theme.colorScheme.primary,
-                                              brightness: theme.brightness,
-                                              hueShift: 22,
-                                            )
-                                          : null,
-                                      color: isActive
-                                          ? null
-                                          : theme.colorScheme.secondary,
-                                    ),
+                                  child: ColoredBox(
+                                    color: isActive
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ),
