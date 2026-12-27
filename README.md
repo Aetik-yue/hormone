@@ -1,15 +1,16 @@
 # Hormone 课表
 
 [![CI](https://github.com/Aetik-yue/hormone/actions/workflows/ci.yml/badge.svg)](https://github.com/Aetik-yue/hormone/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Aetik-yue/hormone)](https://github.com/Aetik-yue/hormone/releases)
+[![Release](https://img.shields.io/github/v/release/Aetik-yue/hormone)](https://github.com/Aetik-yue/hormone/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/Aetik-yue/hormone/releases/latest)
+[![Flutter](https://img.shields.io/badge/Flutter-Dart%203.7%2B-02569B?logo=flutter&logoColor=white)](pubspec.yaml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](#开源许可)
 
-一款简洁、轻量的 Android 大学课程表应用。把教务系统里的课表带到手机上，查看每周安排、设置课前提醒，也能手动添加课程、管理多个学期。
+一款简洁、轻量、无广告的 Android 大学课程表应用。把教务系统里的课表带到手机上，查看每周安排、设置课前提醒，也能手动添加课程、管理多个学期。
 
-基于 Flutter 构建，使用 Material 3 界面，支持浅色与深色主题。课程与学期保存在本地，导入后可以离线查看。目前仅支持 **Android 7.0（API 24）及以上**。
+基于 Flutter 与 Material 3 构建，支持浅色、深色与跟随系统主题。课程与学期保存在本地，离线即可查看；当前正式版为 **v1.2.6**，仅支持 **Android 7.0（API 24）及以上**。
 
-**[下载最新版](https://github.com/Aetik-yue/hormone/releases/latest)** · **[查看更新日志](version)** · **[反馈问题](https://github.com/Aetik-yue/hormone/issues)**
+**[下载最新版](https://github.com/Aetik-yue/hormone/releases/latest)** · **[v1.2.6 更新日志](version/1.2.6/更新日志.md)** · **[全部版本记录](version)** · **[反馈问题](https://github.com/Aetik-yue/hormone/issues)**
 
 ## 界面预览
 
@@ -19,18 +20,25 @@
 
 ## 能做什么
 
-- **查看课程安排**：七天周视图、今日课程时间线、周次切换与快速跳转；可按课程名、教师或教室搜索。
+- **查看课程安排**：七天周视图、今日课程时间线、周次切换与快速跳转；可按课程名、教师或教室搜索；跨午夜自动刷新日期。
 - **编辑自己的课表**：添加、编辑、复制和删除课程，设置星期、节次、周次、教师、教室、颜色及备注；支持单周、双周等周次选择。
-- **管理多个学期**：设置开学日期和学期周数，自动计算当前周，也可手动调整以应对调课或假期。
-- **导入教务课表**：在内置浏览器中登录学校教务系统，抓取课程后预览、勾选并导入；也支持 ICS 和 JSON 文件。
-- **按习惯设置提醒与外观**：课前 5 / 10 / 15 / 30 分钟提醒，自定义节次时间，切换浅色、深色或跟随系统主题。
+- **管理多个学期**：设置开学日期和学期周数，自动计算当前周，切换学期后自动定位；手动调整当前周后，首页、日期栏、今日课程和课前提醒同步更新，缩短学期时自动调整超出范围的手动周次。
+- **导入教务课表**：在内置浏览器中登录学校教务系统，抓取课程后预览、勾选并导入；也支持 ICS 和 JSON 文件，可选择替换或合并并提示时间冲突。
+- **按习惯设置提醒与外观**：课前 5 / 10 / 15 / 30 分钟提醒，Android 支持重启和覆盖更新后恢复已排定提醒；自定义节次时间并支持修改第一节时同步顺延后续节次，切换浅色、深色或跟随系统主题。
 - **备份与恢复数据**：将全部学期和课程导出为 JSON，通过系统分享面板保存；支持从备份完整恢复。
 - **在桌面查看今日课程**：提供 Android 桌面小组件，课表变化后同步刷新。
-- **在应用内检查更新**：自动或手动检查正式版本，按设备架构下载较小的 APK，显示下载速度，校验后进入系统安装页面；支持配置自有下载源并在失败时回退 GitHub。
+- **在应用内检查更新**：自动或手动检查正式版本，按设备架构下载较小的 APK，显示下载速度并默认经 GHFast 公共中转加速，失败或需要时可切换“GitHub 直连”；校验 SHA-256 后进入系统安装页面，支持配置自有下载源。
 
 ## 下载与开始使用
 
 到 [GitHub Releases](https://github.com/Aetik-yue/hormone/releases/latest) 下载以 `.apk` 结尾的安装包。`.aab` 用于应用分发，不能直接在手机上安装；`.apk.sha256` 是安装包校验文件。
+
+| 安装包 | 适用设备 |
+| --- | --- |
+| `hormone-vX.Y.Z-android.apk` | 通用包，不确定设备架构时推荐选择 |
+| `hormone-vX.Y.Z-arm64-v8a.apk` | ARM 64 位（大多数较新的 Android 手机，体积更小） |
+| `hormone-vX.Y.Z-armeabi-v7a.apk` | ARM 32 位设备 |
+| `hormone-vX.Y.Z-x86_64.apk` | x86 64 位设备及模拟器 |
 
 1. 安装并打开应用，在学期管理中确认开学日期和总周数。
 2. 手动添加课程，或进入导入页面，从教务系统、ICS 文件或 JSON 文件导入。
@@ -39,13 +47,13 @@
 
 在“设置 → 自定义节次时间”中，默认开启“后续节次同步顺延”。只需修改第一节的开始时间，后续已设置的节次就会按相同分钟数前移或后移，保留课长、课间和午休间隔。例如第一节从 08:00 调整到 08:30，第二节 08:55 会变为 09:25。关闭开关可单独修改第一节；其他节次始终支持单独编辑。未设置的节次保持留空，跨天调整会提示并保留原配置。
 
-日后可在“设置 → 检查更新”中升级。应用也会每天自动检查正式版本；下载完成后，需要在系统安装页面确认安装。
+日后可在“设置 → 检查更新”中升级。应用也会每天自动检查正式版本，更新弹窗支持切换“GitHub 直连”；下载并校验完成后，需要在系统安装页面确认安装，取消授权或安装后也可直接“重试安装”复用已校验的缓存包。
 
 ## 课程导入
 
 ### 从教务系统抓取
 
-内置目录目前包含 **43 所学校**，支持按校名、拼音、教务系统名称或网址搜索。适配分为三个级别：
+内置目录目前包含 **28 所学校**，支持按校名、拼音、教务系统名称或网址搜索。适配分为三个级别：
 
 | 级别 | 说明 |
 | --- | --- |
@@ -70,6 +78,8 @@
 | --- | --- |
 | 替换 | 用选中的课程替换当前学期原有课表。 |
 | 合并 | 保留现有课程，追加选中的课程，并提示与现有课表的时间冲突。 |
+
+ICS 导入支持单次课程与每周重复课程（`RRULE:FREQ=WEEKLY`、`BYDAY`、`INTERVAL`、`COUNT`、`UNTIL`），识别 `EXDATE` 停课日期和 `STATUS:CANCELLED` 取消事件，并按自定义作息匹配节次（结束时刻恰好等于下一节开始时不再多占一节）。这些改进适用于新导入的文件，已有课程不会被自动修改。
 
 <details>
 <summary>展开查看 JSON 课程模板</summary>
@@ -107,9 +117,9 @@
 ## 使用说明与限制
 
 - **课程只在实际上课周显示**：例如第 6、8 周的实验课，需要切换到相应周次查看。导入后找不到课程时，先检查当前学期、周次和节次。
-- **ICS 按学校本地时间解析**：目前忽略 `TZID` 和 UTC 偏移，跨时区日历需核对课程时间。
+- **ICS 时区处理**：UTC 时间（`Z` 后缀）会转换为设备本地时间；非 UTC 的 `TZID` 仍按学校本地时间处理，跨时区日历需核对课程时间。
 - **小组件刷新依赖应用运行**：课表变更、回到前台和应用运行时跨午夜会触发刷新；应用未在后台运行时，不会通过独立后台任务自动刷新。
-- **课前提醒需要通知权限**：提醒时间使用设置中的节次时间，导入后请先确认学校作息。
+- **课前提醒需要通知权限**：提醒时间使用设置中的节次时间，导入后请先确认学校作息。Android 支持重启和覆盖更新后恢复已排定的提醒，但系统省电策略或后台限制仍可能影响提醒准时性。
 
 ## 本地开发
 
@@ -118,9 +128,10 @@
 - Flutter SDK stable；Dart 版本需满足 `pubspec.yaml` 中的 `>=3.7.0 <4.0.0`。
 - Android SDK，以及与所用 Flutter / Gradle 兼容的 JDK。
 - Node.js：部分学校适配器测试会调用 Node 执行 JavaScript 提取脚本。
+- Python 3.11+：用于发布清单生成、APK 架构校验、下载测速及相关单元测试。
 - Android 真机或模拟器。
 
-CI 使用 Flutter stable，依赖约束以 [pubspec.yaml](pubspec.yaml) 为准。项目不维护 iOS 构建目标。
+CI 当前固定使用 Flutter `3.44.8`（stable 渠道），依赖约束以 [pubspec.yaml](pubspec.yaml) 为准。项目不维护 iOS 构建目标。
 
 ### 首次运行
 
@@ -159,6 +170,9 @@ flutter test
 # 单独运行一个测试文件
 flutter test test/week_calculator_test.dart
 
+# 发布与下载测速脚本单元测试
+python3 -m unittest discover -s scripts -p "test_*.py"
+
 # 修改图标或启动页资源后重新生成
 dart run flutter_launcher_icons
 dart run flutter_native_splash:create
@@ -176,7 +190,7 @@ dart run flutter_native_splash:create
 | 路由 | go_router |
 | 教务导入 | webview_flutter、学校适配器与 JavaScript 提取脚本 |
 | 系统集成 | flutter_local_notifications、home_widget、share_plus |
-| 应用更新 | GitHub Releases / 自有镜像、HTTP 流式下载、SHA-256、Android 系统安装器 |
+| 应用更新 | GitHub Releases / GHFast 公共中转 / 自有镜像、HTTP 流式下载、SHA-256、Android 系统安装器 |
 
 ```text
 lib/
@@ -195,7 +209,7 @@ lib/
     └── widget/          # 桌面小组件数据桥接
 native_templates/        # Android 原生配置、小组件与更新安装入口模板
 test/                    # 领域逻辑、数据层与界面测试
-scripts/                 # 本地签名构建脚本
+scripts/                 # 本地签名构建、APK 校验、更新清单生成与下载测速脚本
 docs/                    # 设计文档、截图与发布指南
 version/                 # 各版本更新日志
 ```
@@ -220,14 +234,16 @@ flutter build apk --release
 flutter build appbundle --release
 ```
 
-| 产物 | 默认输出位置 |
+| 产物 | 单次 `flutter build` 默认输出位置 |
 | --- | --- |
 | APK | `build/app/outputs/flutter-apk/app-release.apk` |
 | AAB | `build/app/outputs/bundle/release/app-release.aab` |
 
+使用 `scripts/build_signed_android.ps1` 构建正式版时，通用包、三种分架构 APK、AAB、校验文件和 `latest.json` 统一输出到 `build/release/`。
+
 项目使用 `develop` 进行日常开发，`main` 保留稳定发布代码。提交前运行代码生成、严格分析和完整测试；提交信息采用 `type(scope): description`，例如 `fix(import): handle missing course numbers`。
 
-[CI](.github/workflows/ci.yml) 会在推送或提交 PR 到 `main`、`develop`、`master` 时执行依赖安装、代码生成、分析和测试。推送 `v*` 标签会触发 [Release Build](.github/workflows/release.yml)，重建 Android 工程、注入原生模板与签名，生成 APK、AAB 和 SHA-256 校验文件，再发布 GitHub Release。
+[CI](.github/workflows/ci.yml) 会在推送或提交 PR 到 `main`、`develop`、`master` 时执行依赖安装、代码生成、分析和测试（含发布脚本单元测试）。推送 `v*` 标签，或在 `main` 上推送提交信息为 `chore(release): publish vX.Y.Z` 的发布提交，都会触发 [Release Build](.github/workflows/release.yml)：重建 Android 工程、注入原生模板与签名，校验包名、版本、签名与架构，生成 APK、AAB、SHA-256 和 `latest.json`，发布 GitHub Release 后逐个核对文件大小与 SHA-256。
 
 签名配置、Windows 本地构建脚本、版本同步和发布失败重试步骤统一维护在 [Android 发布指南](docs/RELEASE.md)。
 
