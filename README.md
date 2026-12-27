@@ -8,9 +8,9 @@
 
 一款简洁、轻量、无广告的 Android 大学课程表应用。把教务系统里的课表带到手机上，查看每周安排、设置课前提醒，也能手动添加课程、管理多个学期。
 
-基于 Flutter 与 Material 3 构建，支持浅色、深色与跟随系统主题。课程与学期保存在本地，离线即可查看；当前正式版为 **v1.2.6**，仅支持 **Android 7.0（API 24）及以上**。
+基于 Flutter 与 Material 3 构建，支持浅色、深色与跟随系统主题。课程与学期保存在本地，离线即可查看；当前正式版为 **v1.3.0**，仅支持 **Android 7.0（API 24）及以上**。
 
-**[下载最新版](https://github.com/Aetik-yue/hormone/releases/latest)** · **[v1.2.6 更新日志](version/1.2.6/更新日志.md)** · **[全部版本记录](version)** · **[反馈问题](https://github.com/Aetik-yue/hormone/issues)**
+**[下载最新版](https://github.com/Aetik-yue/hormone/releases/latest)** · **[v1.3.0 更新日志](version/1.3.0/更新日志.md)** · **[全部版本记录](version)** · **[反馈问题](https://github.com/Aetik-yue/hormone/issues)**
 
 ## 界面预览
 
@@ -53,7 +53,7 @@
 
 ### 从教务系统抓取
 
-内置目录目前包含 **28 所学校**，支持按校名、拼音、教务系统名称或网址搜索。适配分为三个级别：
+内置目录目前包含 **60 所学校**，支持按校名、拼音、教务系统名称或网址搜索。适配分为三个级别：
 
 | 级别 | 说明 |
 | --- | --- |
