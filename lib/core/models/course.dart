@@ -38,32 +38,42 @@ class Course {
     String? id,
     String? semesterId,
     String? name,
-    String? teacher,
-    String? location,
+    Object? teacher = _sentinel,
+    Object? location = _sentinel,
     int? dayOfWeek,
     int? startSection,
     int? endSection,
-    String? startTime,
-    String? endTime,
+    Object? startTime = _sentinel,
+    Object? endTime = _sentinel,
     List<int>? weeks,
     int? colorValue,
-    String? notes,
+    Object? notes = _sentinel,
   }) =>
       Course(
         id: id ?? this.id,
         semesterId: semesterId ?? this.semesterId,
         name: name ?? this.name,
-        teacher: teacher ?? this.teacher,
-        location: location ?? this.location,
+        teacher: identical(teacher, _sentinel)
+            ? this.teacher
+            : teacher as String?,
+        location: identical(location, _sentinel)
+            ? this.location
+            : location as String?,
         dayOfWeek: dayOfWeek ?? this.dayOfWeek,
         startSection: startSection ?? this.startSection,
         endSection: endSection ?? this.endSection,
-        startTime: startTime ?? this.startTime,
-        endTime: endTime ?? this.endTime,
+        startTime: identical(startTime, _sentinel)
+            ? this.startTime
+            : startTime as String?,
+        endTime: identical(endTime, _sentinel)
+            ? this.endTime
+            : endTime as String?,
         weeks: weeks ?? this.weeks,
         colorValue: colorValue ?? this.colorValue,
-        notes: notes ?? this.notes,
+        notes: identical(notes, _sentinel) ? this.notes : notes as String?,
       );
+
+  static const _sentinel = Object();
 
   @override
   bool operator ==(Object other) =>

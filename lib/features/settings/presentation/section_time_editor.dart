@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:hormone/core/constants/app_constants.dart';
+import 'package:hormone/core/motion/app_motion.dart';
+import 'package:hormone/core/theme/app_theme.dart';
 import '../application/section_times_provider.dart';
 import '../domain/section_time_shift.dart';
 
@@ -23,17 +25,18 @@ class _SectionTimeEditorState extends ConsumerState<SectionTimeEditor> {
   Widget build(BuildContext context) {
     final times = ref.watch(sectionTimesProvider);
     final theme = Theme.of(context);
+    final palette = HormonePalette.of(context);
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      minChildSize: 0.4,
-      maxChildSize: 0.9,
+      initialChildSize: 0.72,
+      minChildSize: 0.45,
+      maxChildSize: 0.92,
       expand: false,
       builder: (context, scrollController) {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(18, 4, 12, 12),
               child: Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -41,16 +44,22 @@ class _SectionTimeEditorState extends ConsumerState<SectionTimeEditor> {
                 runSpacing: 4,
                 children: [
                   Text('节次时间设置', style: theme.textTheme.titleMedium),
-                  TextButton(
-                    onPressed: () => _showTemplatePicker(context, ref),
-                    child: const Text('模板'),
+                  TextButton.icon(
+                    onPressed: () {
+                      AppHaptics.tap();
+                      _showTemplatePicker(context, ref);
+                    },
+                    icon: const Icon(
+                      Icons.auto_awesome_mosaic_outlined,
+                      size: 16,
+                    ),
+                    label: const Text('模板'),
                   ),
                   TextButton(
-                    onPressed:
-                        () =>
-                            ref
-                                .read(sectionTimesProvider.notifier)
-                                .resetToDefault(),
+                    onPressed: () {
+                      AppHaptics.confirm();
+                      ref.read(sectionTimesProvider.notifier).resetToDefault();
+                    },
                     child: const Text('恢复默认'),
                   ),
                 ],
@@ -60,30 +69,52 @@ class _SectionTimeEditorState extends ConsumerState<SectionTimeEditor> {
             Expanded(
               child: ListView.builder(
                 controller: scrollController,
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
                 itemCount: AppConstants.maxSections + 1,
                 itemBuilder: (context, i) {
                   if (i == 0) {
-                    return SwitchListTile(
-                      title: const Text('后续节次同步顺延'),
-                      subtitle: const Text(
-                        '修改第一节开始时间时，所有已设置节次一起前移或后移，保留课长、课间和午休间隔。',
+                    // 使用 Material 包裹 SwitchListTile，避免背景 DecoratedBox 遮挡水波纹。
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Material(
+                        color: palette.surfaceSubtle.withAlpha(155),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: palette.cardBorder),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: SwitchListTile(
+                          title: const Text('后续节次同步顺延'),
+                          subtitle: const Text(
+                            '修改第一节开始时间时，所有已设置节次一起前移或后移，保留课长、课间和午休间隔。',
+                          ),
+                          value: _shiftFollowing,
+                          onChanged: (value) {
+                            AppHaptics.tap();
+                            setState(() => _shiftFollowing = value);
+                          },
+                        ),
                       ),
-                      value: _shiftFollowing,
-                      onChanged:
-                          (value) => setState(() => _shiftFollowing = value),
                     );
                   }
                   final section = i;
                   final sectionTime = times[section];
                   final startTime = sectionTime?.startTime ?? '';
-                  final duration =
-                      sectionTime?.durationMinutes ??
+                  final duration = sectionTime?.durationMinutes ??
                       AppConstants.defaultSectionDuration;
                   final endTime = sectionTime?.endTime ?? '';
-                  return Padding(
+                  final configured = startTime.isNotEmpty;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 6),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: palette.cardBorder),
                     ),
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
@@ -95,43 +126,72 @@ class _SectionTimeEditorState extends ConsumerState<SectionTimeEditor> {
                           width: MediaQuery.textScalerOf(context).scale(56),
                           child: Text(
                             '第 $section 节',
-                            style: theme.textTheme.bodyMedium,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: kTabularFigures,
+                            ),
                           ),
                         ),
-                        InkWell(
-                          key: ValueKey('section-start-$section'),
-                          onTap: () => _pickTime(context, section, startTime),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: theme.dividerColor),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              startTime.isNotEmpty ? startTime : '未设置',
-                              style: theme.textTheme.bodySmall,
+                        TactileBounce(
+                          pressedScale: 0.92,
+                          child: InkWell(
+                            key: ValueKey('section-start-$section'),
+                            borderRadius: BorderRadius.circular(9),
+                            onTap: () {
+                              AppHaptics.tap();
+                              _pickTime(context, section, startTime);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: configured
+                                    ? theme.colorScheme.primaryContainer
+                                        .withAlpha(135)
+                                    : palette.surfaceSubtle,
+                                border: Border.all(
+                                  color: configured
+                                      ? theme.colorScheme.primary.withAlpha(90)
+                                      : palette.cardBorder,
+                                ),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: Text(
+                                configured ? startTime : '未设置',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: configured
+                                      ? theme.colorScheme.onPrimaryContainer
+                                      : theme.colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: kTabularFigures,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                         DropdownButton<int>(
-                          value:
-                              _durationOptions.contains(duration)
-                                  ? duration
-                                  : null,
-                          items:
-                              _durationOptions
-                                  .map(
-                                    (d) => DropdownMenuItem(
-                                      value: d,
-                                      child: Text('$d 分'),
+                          value: _durationOptions.contains(duration)
+                              ? duration
+                              : null,
+                          underline: const SizedBox.shrink(),
+                          items: _durationOptions
+                              .map(
+                                (d) => DropdownMenuItem(
+                                  value: d,
+                                  child: Text(
+                                    '$d 分',
+                                    style: const TextStyle(
+                                      fontFeatures: kTabularFigures,
                                     ),
-                                  )
-                                  .toList(),
+                                  ),
+                                ),
+                              )
+                              .toList(),
                           onChanged: (v) {
                             if (v != null) {
+                              AppHaptics.tap();
                               ref
                                   .read(sectionTimesProvider.notifier)
                                   .setSectionDuration(section, v);
@@ -141,7 +201,8 @@ class _SectionTimeEditorState extends ConsumerState<SectionTimeEditor> {
                         Text(
                           endTime.isNotEmpty ? '→ $endTime' : '',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.hintColor,
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontFeatures: kTabularFigures,
                           ),
                         ),
                       ],
@@ -162,13 +223,12 @@ class _SectionTimeEditorState extends ConsumerState<SectionTimeEditor> {
     String current,
   ) async {
     final parts = current.split(':');
-    final initial =
-        parts.length == 2
-            ? TimeOfDay(
-              hour: int.tryParse(parts[0]) ?? 8,
-              minute: int.tryParse(parts[1]) ?? 0,
-            )
-            : const TimeOfDay(hour: 8, minute: 0);
+    final initial = parts.length == 2
+        ? TimeOfDay(
+            hour: int.tryParse(parts[0]) ?? 8,
+            minute: int.tryParse(parts[1]) ?? 0,
+          )
+        : const TimeOfDay(hour: 8, minute: 0);
 
     final picked = await showTimePicker(
       context: context,
@@ -192,50 +252,58 @@ class _SectionTimeEditorState extends ConsumerState<SectionTimeEditor> {
         } else {
           await notifier.setSectionStart(section, timeStr);
         }
+        AppHaptics.confirm();
       } on SectionTimeShiftException catch (error) {
+        AppHaptics.warning();
         if (!context.mounted) return;
         await showDialog<void>(
           context: context,
-          builder:
-              (dialogContext) => AlertDialog(
-                title: const Text('无法同步顺延'),
-                content: Text(error.message),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: const Text('知道了'),
-                  ),
-                ],
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('无法同步顺延'),
+            content: Text(error.message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('知道了'),
               ),
+            ],
+          ),
         );
       }
     }
   }
 
   void _showTemplatePicker(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
+      useSafeArea: true,
       builder: (ctx) {
+        final theme = Theme.of(ctx);
         return SafeArea(
+          top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  '选择节次模板',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('选择节次模板', style: theme.textTheme.titleMedium),
                 ),
               ),
               const Divider(height: 1),
               ...sectionTimeTemplates.map(
                 (template) => ListTile(
+                  leading: Icon(
+                    Icons.schedule_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
                   title: Text(template.name),
-                  subtitle: Text('${template.duration} 分钟/节'),
+                  subtitle: Text(
+                    '${template.duration} 分钟/节 · 共 ${template.startTimes.length} 节',
+                  ),
                   onTap: () {
+                    AppHaptics.confirm();
                     ref
                         .read(sectionTimesProvider.notifier)
                         .applyTemplate(template);
@@ -243,6 +311,7 @@ class _SectionTimeEditorState extends ConsumerState<SectionTimeEditor> {
                   },
                 ),
               ),
+              const SizedBox(height: 8),
             ],
           ),
         );

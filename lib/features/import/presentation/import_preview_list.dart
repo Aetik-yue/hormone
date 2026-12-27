@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:hormone/core/motion/app_motion.dart';
+import 'package:hormone/core/theme/app_theme.dart';
 import 'package:hormone/features/import/domain/import_course.dart';
 
 /// 共享的导入预览列表：按星期分组，支持勾选与时间冲突标红。
@@ -10,12 +12,16 @@ import 'package:hormone/features/import/domain/import_course.dart';
 class ImportPreviewList extends StatelessWidget {
   final List<ImportCourse> courses;
   final Set<String> conflictedNames;
+
+  /// 若提供精确下标集合，则优先按条目下标高亮冲突，避免同名不同时段课程被误标红。
+  final Set<int>? conflictedIndices;
   final void Function(int index) onToggle;
 
   const ImportPreviewList({
     super.key,
     required this.courses,
     this.conflictedNames = const {},
+    this.conflictedIndices,
     required this.onToggle,
   });
 
@@ -34,38 +40,53 @@ class ImportPreviewList extends StatelessWidget {
       grouped.putIfAbsent(courses[i].dayOfWeek, () => []).add(i);
     }
     for (final indices in grouped.values) {
-      indices.sort((a, b) =>
-          courses[a].startSection.compareTo(courses[b].startSection));
+      indices.sort(
+        (a, b) => courses[a].startSection.compareTo(courses[b].startSection),
+      );
     }
     final sortedDays = grouped.keys.toList()..sort();
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
       itemCount: sortedDays.length,
       itemBuilder: (context, dayIdx) {
         final day = sortedDays[dayIdx];
         final indices = grouped[day]!;
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-                child: Text(
-                  _dayLabel(day),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                child: Row(
+                  children: [
+                    Text(
+                      _dayLabel(day),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${indices.length} 门',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontFeatures: kTabularFigures,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               ...indices.map((i) {
                 final c = courses[i];
+                final isConflicted = conflictedIndices != null
+                    ? conflictedIndices!.contains(i)
+                    : conflictedNames.contains(c.name);
                 return ImportCoursePreviewTile(
                   course: c,
                   selected: c.selected,
-                  conflicted: conflictedNames.contains(c.name),
+                  conflicted: isConflicted,
                   onTap: () => onToggle(i),
                 );
               }),
@@ -98,22 +119,26 @@ class ImportConflictBanner extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          Icon(Icons.warning_amber_rounded,
-              size: 18, color: theme.colorScheme.error),
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 18,
+            color: theme.colorScheme.error,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               '时间冲突：${names.join('、')}（$reason）',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.error,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -141,64 +166,88 @@ class ImportCoursePreviewTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = HormonePalette.of(context);
     final borderColor = conflicted
         ? theme.colorScheme.error
         : selected
             ? theme.colorScheme.primary
-            : Colors.transparent;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
+            : palette.cardBorder;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3.5),
+      child: TactileBounce(
+        child: Material(
           color: selected
-              ? theme.colorScheme.primaryContainer
-                  .withAlpha((0.3 * 255).round())
-              : theme.colorScheme.surfaceContainerHighest
-                  .withAlpha((0.3 * 255).round()),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: borderColor, width: 1.5),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              selected ? Icons.check_circle : Icons.radio_button_unchecked,
-              size: 20,
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outline,
+              ? theme.colorScheme.primaryContainer.withAlpha(
+                  theme.brightness == Brightness.dark ? 75 : 95,
+                )
+              : theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+            side: BorderSide(
+              color: borderColor,
+              width: conflicted || selected ? 1.4 : 0.9,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(course.name,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      )),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      course.sectionLabel,
-                      course.weekLabel,
-                      if (course.location != null) course.location!,
-                      if (course.teacher != null) course.teacher!,
-                    ].join('  ·  '),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              AppHaptics.tap();
+              onTap();
+            },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              children: [
+                Icon(
+                  selected
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 21,
+                  color: selected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline,
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        course.name,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        [
+                          course.sectionLabel,
+                          course.weekLabel,
+                          if (course.location != null) course.location!,
+                          if (course.teacher != null) course.teacher!,
+                        ].join('  ·  '),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: kTabularFigures,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (conflicted)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: theme.colorScheme.error,
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
-            if (conflicted)
-              Icon(Icons.warning_amber_rounded,
-                  size: 16, color: theme.colorScheme.error),
-          ],
+          ),
+        ),
         ),
       ),
     );

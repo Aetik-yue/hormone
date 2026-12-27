@@ -6,6 +6,19 @@ import 'package:hormone/core/models/course.dart';
 import 'package:hormone/data/providers/database_providers.dart';
 import 'package:hormone/data/repositories/course_repository.dart';
 
+/// 从空白课表网格快捷创建课程时携带的预填草稿（星期、起止节次）。
+class CourseQuickCreateDraft {
+  final int dayOfWeek;
+  final int startSection;
+  final int endSection;
+
+  const CourseQuickCreateDraft({
+    required this.dayOfWeek,
+    required this.startSection,
+    required this.endSection,
+  });
+}
+
 /// 解析课程编辑页的初始数据：
 /// - 给定 [courseId] 且存在 → 返回该课程（编辑）
 /// - 否则 → 返回属于当前激活学期的空白课程，周次默认填满整学期
@@ -87,12 +100,24 @@ class CourseFormNotifier extends StateNotifier<Course> {
 
   void setStartSection(int s) {
     final end = state.endSection < s ? s : state.endSection;
-    state = state.copyWith(startSection: s, endSection: end);
+    final changed = s != state.startSection || end != state.endSection;
+    state = state.copyWith(
+      startSection: s,
+      endSection: end,
+      startTime: changed ? null : state.startTime,
+      endTime: changed ? null : state.endTime,
+    );
   }
 
   void setEndSection(int e) {
     final start = state.startSection > e ? e : state.startSection;
-    state = state.copyWith(startSection: start, endSection: e);
+    final changed = start != state.startSection || e != state.endSection;
+    state = state.copyWith(
+      startSection: start,
+      endSection: e,
+      startTime: changed ? null : state.startTime,
+      endTime: changed ? null : state.endTime,
+    );
   }
 
   void toggleWeek(int w, {int maxWeek = 40}) {
@@ -150,8 +175,18 @@ class CourseFormNotifier extends StateNotifier<Course> {
   Future<bool?> save() async {
     if (state.semesterId.isEmpty) return false;
     if (state.weeks.isEmpty) return null;
-    final toSave =
-        state.copyWith(id: state.id.isEmpty ? const Uuid().v4() : state.id);
+    String? cleanOpt(String? v) {
+      final trimmed = v?.trim();
+      return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    }
+
+    final toSave = state.copyWith(
+      id: state.id.isEmpty ? const Uuid().v4() : state.id,
+      name: state.name.trim(),
+      teacher: cleanOpt(state.teacher),
+      location: cleanOpt(state.location),
+      notes: cleanOpt(state.notes),
+    );
     await _repo.upsert(toSave);
     return true;
   }

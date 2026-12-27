@@ -9,38 +9,23 @@ import 'package:hormone/features/import/data/school_adapter.dart';
 
 void main() {
   const expectedSchoolNames = {
-    '北京大学',
     '清华大学',
     '中国人民大学',
-    '北京航空航天大学',
-    '北京理工大学',
-    '中国农业大学',
-    '北京师范大学',
     '中央民族大学',
-    '南开大学',
-    '天津大学',
     '大连理工大学',
-    '东北大学',
-    '吉林大学',
-    '哈尔滨工业大学',
     '复旦大学',
     '同济大学',
     '上海交通大学',
-    '华东师范大学',
     '南京大学',
     '东南大学',
-    '浙江大学',
     '中国科学技术大学',
     '厦门大学',
-    '山东大学',
     '中国海洋大学',
     '武汉大学',
     '华中科技大学',
     '湖南大学',
     '中南大学',
     '国防科技大学',
-    '中山大学',
-    '华南理工大学',
     '四川大学',
     '电子科技大学',
     '重庆大学',
@@ -52,12 +37,44 @@ void main() {
     '江西财经大学',
     '南昌大学',
     '沈阳化工大学',
+    '安徽大学',
+    '北京化工大学',
+    '北京交通大学',
+    '北京科技大学',
+    '长安大学',
+    '重庆交通大学',
+    '对外经济贸易大学',
+    '广东工业大学',
+    '海南大学',
+    '合肥工业大学',
+    '湖南师范大学',
+    '华东理工大学',
+    '华东师范大学',
+    '华南师范大学',
+    '华中农业大学',
+    '暨南大学',
+    '江南大学',
+    '辽宁大学',
+    '南京航空航天大学',
+    '内蒙古大学',
+    '上海财经大学',
+    '深圳大学',
+    '四川农业大学',
+    '武汉理工大学',
+    '西安电子科技大学',
+    '西北大学',
+    '西南财经大学',
+    '西南交通大学',
+    '云南大学',
+    '浙江大学',
+    '中国传媒大学',
+    '中南财经政法大学',
   };
 
   test('高校目录完整且没有重复学校', () {
     final names = schoolAdapters.map((e) => e.schoolName).toSet();
 
-    expect(schoolAdapters, hasLength(43));
+    expect(schoolAdapters, hasLength(60));
     expect(names, expectedSchoolNames);
     expect(names, hasLength(schoolAdapters.length));
   });
@@ -72,13 +89,13 @@ void main() {
     expect(
       schoolAdapters.map((adapter) => adapter.schoolName).take(7),
       [
-        '北京大学',
-        '北京航空航天大学',
-        '北京理工大学',
-        '北京师范大学',
+        '安徽大学',
+        '北京化工大学',
+        '北京交通大学',
+        '北京科技大学',
+        '长安大学',
         '重庆大学',
-        '大连理工大学',
-        '电子科技大学',
+        '重庆交通大学',
       ],
     );
   });
@@ -109,7 +126,7 @@ void main() {
 
   test('新版正方学校使用登录态接口并保留 DOM 回退', () {
     final adapter = schoolAdapters.singleWhere(
-      (item) => item.schoolName == '浙江大学',
+      (item) => item.schoolName == '中国科学技术大学',
     );
 
     expect(adapter, isA<ConfiguredSchoolAdapter>());
@@ -121,7 +138,7 @@ void main() {
 
   test('新版正方接口解析课程、单双周和节次', () async {
     final adapter = schoolAdapters.singleWhere(
-      (item) => item.schoolName == '浙江大学',
+      (item) => item.schoolName == '中国科学技术大学',
     );
     final script = '''
       global.window = { location: { pathname: '/jwglxt/kbcx/index.html' } };

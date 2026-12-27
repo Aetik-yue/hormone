@@ -66,7 +66,7 @@ class ImportState {
 }
 
 final importProvider =
-    StateNotifierProvider<ImportNotifier, ImportState>((ref) {
+    StateNotifierProvider.autoDispose<ImportNotifier, ImportState>((ref) {
   return ImportNotifier(ref);
 });
 
@@ -157,27 +157,36 @@ class ImportNotifier extends StateNotifier<ImportState> {
     final repo = _ref.read(courseRepositoryProvider);
 
     state = state.copyWith(status: ImportStatus.importing);
-    final uuid = const Uuid();
-    final replacements = toImport
-        .map((course) => course.toCourse(semester.id).copyWith(id: uuid.v4()))
-        .toList(growable: false);
+    try {
+      final uuid = const Uuid();
+      final replacements = toImport
+          .map((course) => course.toCourse(semester.id).copyWith(id: uuid.v4()))
+          .toList(growable: false);
 
-    // 合并：保留现有课程；替换：整体覆盖，都不影响其他学期课程。
-    if (state.mode == ImportMode.merge) {
-      await repo.addCourses(semester.id, replacements);
-    } else {
-      await repo.replaceForSemester(semester.id, replacements);
+      // 合并：保留现有课程；替换：整体覆盖，都不影响其他学期课程。
+      if (state.mode == ImportMode.merge) {
+        await repo.addCourses(semester.id, replacements);
+      } else {
+        await repo.replaceForSemester(semester.id, replacements);
+      }
+      final count = replacements.length;
+
+      // 课程流由 drift watch 自动发射新数据，无需手动 invalidate；
+      // 桌面小组件刷新由根部的 _AppEffects 集中监听，这里不再单独触发。
+
+      if (!mounted) return;
+      state = state.copyWith(
+        status: ImportStatus.done,
+        importedCount: count,
+        courses: const [],
+      );
+    } catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(
+        status: ImportStatus.error,
+        errorMessage: '写入课表失败：$e',
+      );
     }
-    final count = replacements.length;
-
-    // 课程流由 drift watch 自动发射新数据，无需手动 invalidate；
-    // 桌面小组件刷新由根部的 _AppEffects 集中监听，这里不再单独触发。
-
-    state = state.copyWith(
-      status: ImportStatus.done,
-      importedCount: count,
-      courses: const [],
-    );
   }
 
   void reset() => state = const ImportState();

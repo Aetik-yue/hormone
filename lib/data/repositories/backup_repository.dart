@@ -94,7 +94,14 @@ class BackupFile {
           final day = _toInt(map['dayOfWeek']);
           final start = _toInt(map['startSection']);
           final end = _toInt(map['endSection']);
-          if (cname.isEmpty || day == null || start == null || end == null) {
+          if (cname.isEmpty ||
+              day == null ||
+              day < 1 ||
+              day > 7 ||
+              start == null ||
+              start < 1 ||
+              end == null ||
+              end < start) {
             continue;
           }
           courses.add(Course(
@@ -174,7 +181,7 @@ class BackupRepository {
       await _db.delete(_db.courses).go();
       await _db.delete(_db.semesters).go();
 
-      // 2. 批量写入学期
+      // 2. 批量写入学期与课程
       await _db.batch((batch) {
         batch.insertAll(
           _db.semesters,
@@ -188,10 +195,10 @@ class BackupRepository {
           courseCount += entry.value.length;
         }
       });
-    });
 
-    // 3. 恢复激活学期（若备份标记了，且仍存在）
-    if (backup.activeSemesterId != null) {
+      // 3. 在同一事务内恢复激活学期，避免零激活中间态。
+      final targetActiveId =
+          backup.activeSemesterId ?? backup.semesters.first.id;
       await _db.batch((batch) {
         batch.update(
           _db.semesters,
@@ -200,19 +207,11 @@ class BackupRepository {
         batch.update(
           _db.semesters,
           const db.SemestersCompanion(isActive: Value(true)),
-          where: (s) => s.id.equals(backup.activeSemesterId!),
+          where: (s) => s.id.equals(targetActiveId),
         );
       });
-    } else {
-      // 无激活标记：将第一个学期设为激活，避免零激活态。
-      await _db.batch((batch) {
-        batch.update(
-          _db.semesters,
-          const db.SemestersCompanion(isActive: Value(true)),
-          where: (s) => s.id.equals(backup.semesters.first.id),
-        );
-      });
-    }
+    });
+
     return RestoreResult(
       semesterCount: backup.semesters.length,
       courseCount: courseCount,

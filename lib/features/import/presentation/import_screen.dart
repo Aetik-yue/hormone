@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:hormone/core/models/course.dart';
+import 'package:hormone/core/motion/app_motion.dart';
+import 'package:hormone/core/theme/app_theme.dart';
 import 'package:hormone/data/providers/database_providers.dart';
 import 'package:hormone/features/import/application/import_provider.dart';
 import 'package:hormone/features/import/domain/import_course.dart';
@@ -8,7 +11,7 @@ import 'package:hormone/features/semester/application/semester_providers.dart';
 import 'import_confirm_dialog.dart';
 import 'import_preview_list.dart';
 
-/// 课程导入页（Phase 5）。
+/// 课程导入页。
 /// 流程：选择文件 → 解析 → 预览勾选 → 确认导入。
 class ImportScreen extends ConsumerWidget {
   const ImportScreen({super.key});
@@ -52,6 +55,7 @@ class ImportScreen extends ConsumerWidget {
       case ImportStatus.done:
         return _DoneView(
           count: state.importedCount,
+          mode: state.mode,
           onDone: () => Navigator.of(context).pop(),
         );
       case ImportStatus.error:
@@ -73,7 +77,7 @@ class ImportScreen extends ConsumerWidget {
       onPressed: state.selectedCount > 0
           ? () => _confirmAndImport(context, ref, state, notifier)
           : null,
-      icon: const Icon(Icons.download_done),
+      icon: const Icon(Icons.download_done_rounded),
       label: Text('导入 ${state.selectedCount} 门'),
     );
   }
@@ -100,7 +104,8 @@ class ImportScreen extends ConsumerWidget {
 /// 当前激活学期已有的课程数（用于确认弹窗展示）。
 Future<int> _existingCourseCount(WidgetRef ref) async {
   final repo = ref.read(courseRepositoryProvider);
-  final semester = await ref.read(semesterRepositoryProvider).getActiveSemester();
+  final semester =
+      await ref.read(semesterRepositoryProvider).getActiveSemester();
   if (semester == null) return 0;
   return (await repo.getCourses(semester.id)).length;
 }
@@ -118,33 +123,65 @@ class _IdleView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.file_upload_outlined,
-                size: 72, color: theme.colorScheme.primary),
-            const SizedBox(height: 24),
-            Text('从文件导入课程', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(
-              '支持 .ics（日历导出）与 .json（课程模板）。',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: busy ? null : onPick,
-              icon: busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.folder_open),
-              label: Text(busy ? '请选择文件…' : '选择文件'),
-            ),
-          ],
+        child: StaggeredEntrance(
+          duration: const Duration(milliseconds: 340),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 78,
+                height: 78,
+                decoration: BoxDecoration(
+                  gradient: harmonizedAccentGradient(
+                    theme.colorScheme.primary,
+                    brightness: theme.brightness,
+                    hueShift: 22,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.colorScheme.primary.withAlpha(80),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.file_upload_outlined,
+                  size: 38,
+                  color: theme.colorScheme.onPrimary,
+                ),
+              ),
+              const SizedBox(height: 22),
+              Text('从文件导入课程', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(
+                '支持 .ics（日历导出）与 .json（课程模板）。',
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              TactileBounce(
+                child: FilledButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          AppHaptics.cardPress();
+                          onPick();
+                        },
+                  icon: busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.folder_open_rounded),
+                  label: Text(busy ? '请选择文件…' : '选择文件'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -162,22 +199,26 @@ class _PreviewList extends ConsumerWidget {
     final theme = Theme.of(context);
     final notifier = ref.read(importProvider.notifier);
     // 合并模式需要与现有课表比对冲突；替换模式会清空现有课表，无意义。
-    final existingCourses =
-        state.mode == ImportMode.merge
-            ? ref.watch(scheduleCoursesProvider).valueOrNull ?? const <Course>[]
-            : const <Course>[];
+    final existingCourses = state.mode == ImportMode.merge
+        ? ref.watch(scheduleCoursesProvider).valueOrNull ?? const <Course>[]
+        : const <Course>[];
 
     // 内部 pairwise 冲突 +（合并模式下）与现有课表的冲突。
-    final conflicts = _conflictNames(state, existingCourses);
+    final (conflictIndices, conflictNames) =
+        _findConflicts(state, existingCourses);
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 10, 12, 4),
           child: Row(
             children: [
-              Text('共解析 ${state.courses.length} 门',
-                  style: theme.textTheme.titleSmall),
+              Text(
+                '共解析 ${state.courses.length} 门',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontFeatures: kTabularFigures,
+                ),
+              ),
               const Spacer(),
               TextButton(
                 onPressed: () => notifier.setAllSelected(true),
@@ -192,32 +233,35 @@ class _PreviewList extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SegmentedButton<ImportMode>(
-            segments: const [
-              ButtonSegment(
-                value: ImportMode.replace,
-                icon: Icon(Icons.restart_alt, size: 18),
-                label: Text('替换'),
-              ),
-              ButtonSegment(
-                value: ImportMode.merge,
-                icon: Icon(Icons.library_add_outlined, size: 18),
-                label: Text('合并'),
-              ),
-            ],
-            selected: {state.mode},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => notifier.setMode(s.first),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ImportMode>(
+              segments: const [
+                ButtonSegment(
+                  value: ImportMode.replace,
+                  icon: Icon(Icons.restart_alt, size: 18),
+                  label: Text('替换'),
+                ),
+                ButtonSegment(
+                  value: ImportMode.merge,
+                  icon: Icon(Icons.library_add_outlined, size: 18),
+                  label: Text('合并'),
+                ),
+              ],
+              selected: {state.mode},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => notifier.setMode(s.first),
+            ),
           ),
         ),
         const SizedBox(height: 8),
         Container(
           width: double.infinity,
-          margin: const EdgeInsets.symmetric(horizontal: 12),
+          margin: const EdgeInsets.symmetric(horizontal: 14),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
             state.mode == ImportMode.merge
@@ -228,18 +272,20 @@ class _PreviewList extends ConsumerWidget {
             ),
           ),
         ),
-        if (conflicts.isNotEmpty)
+        if (conflictNames.isNotEmpty)
           ImportConflictBanner(
-            names: conflicts,
+            names: conflictNames,
             reason: state.mode == ImportMode.merge
                 ? '与现有课程或彼此同时段重叠'
                 : '所选课程彼此同时段重叠',
           ),
+        const SizedBox(height: 6),
         const Divider(height: 1),
         Expanded(
           child: ImportPreviewList(
             courses: state.courses,
-            conflictedNames: conflicts,
+            conflictedNames: conflictNames,
+            conflictedIndices: conflictIndices,
             onToggle: (i) => notifier.toggleSelected(i),
           ),
         ),
@@ -247,53 +293,112 @@ class _PreviewList extends ConsumerWidget {
     );
   }
 
-  /// 返回存在时间冲突的已选课程名称集合（内部冲突 + 与现有课表冲突）。
-  Set<String> _conflictNames(
+  /// 返回存在时间冲突的课程下标集合与名称集合（精准标红，不误伤同名课程）。
+  (Set<int>, Set<String>) _findConflicts(
     ImportState state,
     List<Course> existingCourses,
   ) {
-    final selected = state.courses.where((c) => c.selected).toList();
+    final indices = <int>{};
     final names = <String>{};
-    for (var i = 0; i < selected.length; i++) {
-      for (var j = i + 1; j < selected.length; j++) {
-        if (coursesConflict(selected[i], selected[j])) {
+    final selectedIdx = [
+      for (var i = 0; i < state.courses.length; i++)
+        if (state.courses[i].selected) i,
+    ];
+    for (var a = 0; a < selectedIdx.length; a++) {
+      final ia = selectedIdx[a];
+      final ca = state.courses[ia];
+      for (var b = a + 1; b < selectedIdx.length; b++) {
+        final ib = selectedIdx[b];
+        final cb = state.courses[ib];
+        if (coursesConflict(ca, cb)) {
+          indices
+            ..add(ia)
+            ..add(ib);
           names
-            ..add(selected[i].name)
-            ..add(selected[j].name);
+            ..add(ca.name)
+            ..add(cb.name);
         }
       }
       for (final e in existingCourses) {
-        if (conflictsWithCourse(selected[i], e)) {
-          names.add(selected[i].name);
+        if (conflictsWithCourse(ca, e)) {
+          indices.add(ia);
+          names.add(ca.name);
         }
       }
     }
-    return names;
+    return (indices, names);
   }
 }
 
 class _DoneView extends StatelessWidget {
   final int count;
+  final ImportMode mode;
   final VoidCallback onDone;
 
-  const _DoneView({required this.count, required this.onDone});
+  const _DoneView({
+    required this.count,
+    required this.mode,
+    required this.onDone,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final summary = mode == ImportMode.merge
+        ? '已追加导入 $count 门课程'
+        : '已用 $count 门课程替换当前课表';
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.check_circle_outline,
-                size: 72, color: Color(0xFF34B37E)),
-            const SizedBox(height: 24),
-            Text('已用 $count 门课程替换当前课表', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: onDone, child: const Text('完成')),
-          ],
+        child: StaggeredEntrance(
+          duration: const Duration(milliseconds: 420),
+          beginScale: 0.78,
+          curve: Curves.easeOutBack,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 82,
+                height: 82,
+                decoration: BoxDecoration(
+                  gradient: harmonizedAccentGradient(
+                    AppColors.success,
+                    brightness: theme.brightness,
+                    hueShift: 18,
+                  ),
+                  borderRadius: BorderRadius.circular(26),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.success.withAlpha(90),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 44,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 22),
+              Text(
+                summary,
+                style: theme.textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              TactileBounce(
+                child: FilledButton(
+                  onPressed: () {
+                    AppHaptics.confirm();
+                    onDone();
+                  },
+                  child: const Text('完成'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -315,8 +420,20 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 72, color: theme.colorScheme.error),
-            const SizedBox(height: 24),
+            Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Icon(
+                Icons.error_outline_rounded,
+                size: 40,
+                color: theme.colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: 22),
             Text('导入失败', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(

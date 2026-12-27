@@ -118,11 +118,6 @@ class ExtractedCourse {
 final List<SchoolAdapter> _configuredUniversityAdapters = List.unmodifiable([
   CquAdapter(),
   const ConfiguredSchoolAdapter(
-    schoolName: '北京大学',
-    loginUrl: 'https://elective.pku.edu.cn/',
-    system: AcademicSystemType.urp,
-  ),
-  const ConfiguredSchoolAdapter(
     schoolName: '清华大学',
     loginUrl: 'http://zhjw.cic.tsinghua.edu.cn/',
     system: AcademicSystemType.urp,
@@ -133,59 +128,14 @@ final List<SchoolAdapter> _configuredUniversityAdapters = List.unmodifiable([
     system: AcademicSystemType.wisedu,
   ),
   const ConfiguredSchoolAdapter(
-    schoolName: '北京航空航天大学',
-    loginUrl: 'http://bhjwc.buaa.edu.cn/',
-    system: AcademicSystemType.zhengfang,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '北京理工大学',
-    loginUrl: 'http://jwms.bit.edu.cn/',
-    system: AcademicSystemType.wisedu,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '中国农业大学',
-    loginUrl: 'http://newjw.cau.edu.cn/',
-    system: AcademicSystemType.qiangzhi,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '北京师范大学',
-    loginUrl: 'http://zyfw.prsc.bnu.edu.cn/cas/login.action',
-    system: AcademicSystemType.kingosoft,
-  ),
-  const ConfiguredSchoolAdapter(
     schoolName: '中央民族大学',
     loginUrl: 'https://jwxs.muc.edu.cn/login',
-    system: AcademicSystemType.urp,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '南开大学',
-    loginUrl: 'http://eamis.nankai.edu.cn/',
-    system: AcademicSystemType.qiangzhi,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '天津大学',
-    loginUrl: 'http://eam.tju.edu.cn/',
     system: AcademicSystemType.urp,
   ),
   const ConfiguredSchoolAdapter(
     schoolName: '大连理工大学',
     loginUrl: 'http://teach.dlut.edu.cn/',
     system: AcademicSystemType.qiangzhi,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '东北大学',
-    loginUrl: 'https://jwxt.neu.edu.cn/',
-    system: AcademicSystemType.generic,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '吉林大学',
-    loginUrl: 'http://uims.jlu.edu.cn/',
-    system: AcademicSystemType.kingosoft,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '哈尔滨工业大学',
-    loginUrl: 'http://jwts.hit.edu.cn/',
-    system: AcademicSystemType.kingosoft,
   ),
   const ConfiguredSchoolAdapter(
     schoolName: '复旦大学',
@@ -203,11 +153,6 @@ final List<SchoolAdapter> _configuredUniversityAdapters = List.unmodifiable([
     system: AcademicSystemType.kingosoft,
   ),
   const ConfiguredSchoolAdapter(
-    schoolName: '华东师范大学',
-    loginUrl: 'http://www.idc.ecnu.edu.cn/',
-    system: AcademicSystemType.kingosoft,
-  ),
-  const ConfiguredSchoolAdapter(
     schoolName: '南京大学',
     loginUrl: 'http://jw.nju.edu.cn/',
     system: AcademicSystemType.kingosoft,
@@ -218,11 +163,6 @@ final List<SchoolAdapter> _configuredUniversityAdapters = List.unmodifiable([
     system: AcademicSystemType.urp,
   ),
   const ConfiguredSchoolAdapter(
-    schoolName: '浙江大学',
-    loginUrl: 'https://jwbinfosys.zju.edu.cn/',
-    system: AcademicSystemType.zhengfang,
-  ),
-  const ConfiguredSchoolAdapter(
     schoolName: '中国科学技术大学',
     loginUrl: 'https://jw.ustc.edu.cn/',
     system: AcademicSystemType.zhengfang,
@@ -231,11 +171,6 @@ final List<SchoolAdapter> _configuredUniversityAdapters = List.unmodifiable([
     schoolName: '厦门大学',
     loginUrl: 'http://jw.xmu.edu.cn/',
     system: AcademicSystemType.kingosoft,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '山东大学',
-    loginUrl: 'http://bkjw.sdu.edu.cn/',
-    system: AcademicSystemType.zhengfang,
   ),
   const ConfiguredSchoolAdapter(
     schoolName: '中国海洋大学',
@@ -268,16 +203,6 @@ final List<SchoolAdapter> _configuredUniversityAdapters = List.unmodifiable([
     system: AcademicSystemType.generic,
   ),
   const ConfiguredSchoolAdapter(
-    schoolName: '中山大学',
-    loginUrl: 'http://uems.sysu.edu.cn/',
-    system: AcademicSystemType.zhengfang,
-  ),
-  const ConfiguredSchoolAdapter(
-    schoolName: '华南理工大学',
-    loginUrl: 'http://xsjw2018.jw.scut.edu.cn/',
-    system: AcademicSystemType.zhengfang,
-  ),
-  const ConfiguredSchoolAdapter(
     schoolName: '四川大学',
     loginUrl: 'http://zhjw.scu.edu.cn/index',
     system: AcademicSystemType.urp,
@@ -307,6 +232,174 @@ final List<SchoolAdapter> _configuredUniversityAdapters = List.unmodifiable([
     loginUrl: 'http://jwk.lzu.edu.cn/academic/login/lzu/loginIds6Valid.jsp',
     system: AcademicSystemType.urp,
   ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '安徽大学',
+    loginUrl: 'https://jw.ahu.edu.cn/student/login',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '北京化工大学',
+    loginUrl: 'https://jwglxt.buct.edu.cn/jwglxt/xtgl/login_slogin.html',
+    system: AcademicSystemType.zhengfang,
+    scheduleUrl:
+        'https://jwglxt.buct.edu.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151',
+    scheduleMarkers: ['/kbcx/xskbcx_cxXskbcxIndex.html'],
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '北京交通大学',
+    loginUrl: 'https://mis.bjtu.edu.cn',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '北京科技大学',
+    loginUrl: 'https://byyt.ustb.edu.cn',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '长安大学',
+    loginUrl:
+        'https://ids.chd.edu.cn/authserver/login?service=http%3A%2F%2Fbkjw.chd.edu.cn%2Feams%2Flogin.action',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '重庆交通大学',
+    loginUrl:
+        'https://ids.cqjtu.edu.cn/authserver/login?service=http%3A%2F%2Fjwgln.cqjtu.edu.cn%2Fjsxsd%2F',
+    system: AcademicSystemType.qiangzhi,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '对外经济贸易大学',
+    loginUrl: 'https://bkjw.uibe.edu.cn',
+    system: AcademicSystemType.wisedu,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '广东工业大学',
+    loginUrl: 'https://jxfw.gdut.edu.cn/',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '海南大学',
+    loginUrl: 'https://jxgl.hainanu.edu.cn/jsxsd/',
+    system: AcademicSystemType.qiangzhi,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '合肥工业大学',
+    loginUrl: 'https://jxglstu.hfut.edu.cn/eams5-student/login',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '湖南师范大学',
+    loginUrl: 'https://jwglnew.hunnu.edu.cn/eams/homeExt.action',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '华东理工大学',
+    loginUrl: 'https://inquiry.ecust.edu.cn/jsxsd/',
+    system: AcademicSystemType.qiangzhi,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '华东师范大学',
+    loginUrl: 'https://applicationnewjw.ecnu.edu.cn/eams/home.action',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '华南师范大学',
+    loginUrl: 'https://jwxt.scnu.edu.cn/xtgl/login_slogin.html',
+    system: AcademicSystemType.zhengfang,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '华中农业大学',
+    loginUrl: 'http://jwgl.hzau.edu.cn/xtgl/login_slogin.html',
+    system: AcademicSystemType.zhengfang,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '暨南大学',
+    loginUrl: 'https://jw.jnu.edu.cn/jwapp/sys/emaphome/portal/index.do',
+    system: AcademicSystemType.wisedu,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '江南大学',
+    loginUrl: 'https://jwglxt.jiangnan.edu.cn/jwglxt/xtgl/login_slogin.html',
+    system: AcademicSystemType.zhengfang,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '辽宁大学',
+    loginUrl: 'http://jwstudent.lnu.edu.cn/login',
+    system: AcademicSystemType.urp,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '南京航空航天大学',
+    loginUrl: 'https://aao-eas.nuaa.edu.cn/eams/login.action',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '内蒙古大学',
+    loginUrl: 'https://jwxt.imu.edu.cn/login',
+    system: AcademicSystemType.urp,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '上海财经大学',
+    loginUrl: 'https://eams.sufe.edu.cn/',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '深圳大学',
+    loginUrl: 'https://ehall.szu.edu.cn/jwapp/sys/emaphome/portal/index.do',
+    system: AcademicSystemType.wisedu,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '四川农业大学',
+    loginUrl: 'https://jiaowu.sicau.edu.cn/',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '武汉理工大学',
+    loginUrl: 'https://jwxt.whut.edu.cn/',
+    system: AcademicSystemType.wisedu,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '西安电子科技大学',
+    loginUrl:
+        'https://ids.xidian.edu.cn/authserver/login?service=https%3A%2F%2Fehall.xidian.edu.cn%2Flogin',
+    system: AcademicSystemType.wisedu,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '西北大学',
+    loginUrl: 'https://jwgl.nwu.edu.cn/jwglxt/',
+    system: AcademicSystemType.zhengfang,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '西南财经大学',
+    loginUrl: 'https://ehall.swufe.edu.cn/',
+    system: AcademicSystemType.wisedu,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '西南交通大学',
+    loginUrl:
+        'https://cas.swjtu.edu.cn/authserver/login?service=http%3A%2F%2Fjwc.swjtu.edu.cn%2Fvatuu%2FUserLoginForWiseduAction',
+    system: AcademicSystemType.generic,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '云南大学',
+    loginUrl:
+        'https://ids.ynu.edu.cn/authserver/login?service=https%3A%2F%2Fehall.ynu.edu.cn%2Flogin',
+    system: AcademicSystemType.wisedu,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '浙江大学',
+    loginUrl: 'https://zdbk.zju.edu.cn/jwglxt',
+    system: AcademicSystemType.zhengfang,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '中国传媒大学',
+    loginUrl: 'https://bkjw.cuc.edu.cn',
+    system: AcademicSystemType.wisedu,
+  ),
+  const ConfiguredSchoolAdapter(
+    schoolName: '中南财经政法大学',
+    loginUrl: 'https://jwxt.zuel.edu.cn/jsxsd/',
+    system: AcademicSystemType.qiangzhi,
+  ),
 ]);
 
 /// 已注册的学校适配器列表，按校名拼音字母顺序排列且不可变。
@@ -332,48 +425,65 @@ String schoolAlphabeticalKey(String schoolName) =>
     _schoolPinyinKeys[schoolName] ?? schoolName.toLowerCase();
 
 const Map<String, String> _schoolPinyinKeys = {
-  '北京大学': 'beijingdaxue',
-  '北京航空航天大学': 'beijinghangkonghangtiandaxue',
-  '北京理工大学': 'beijingligongdaxue',
-  '北京师范大学': 'beijingshifandaxue',
+  '安徽大学': 'anhuidaxue',
+  '北京化工大学': 'beijinghuagongdaxue',
+  '北京交通大学': 'beijingjiaotongdaxue',
+  '北京科技大学': 'beijingkejidaxue',
+  '长安大学': 'changandaxue',
   '重庆大学': 'chongqingdaxue',
+  '重庆交通大学': 'chongqingjiaotongdaxue',
   '大连理工大学': 'dalianligongdaxue',
   '电子科技大学': 'dianzikejidaxue',
-  '东北大学': 'dongbeidaxue',
   '东南大学': 'dongnandaxue',
+  '对外经济贸易大学': 'duiwaijingjimaoyidaxue',
   '复旦大学': 'fudandaxue',
+  '广东工业大学': 'guangdonggongyedaxue',
   '国防科技大学': 'guofangkejidaxue',
-  '哈尔滨工业大学': 'haerbingongyedaxue',
+  '海南大学': 'hainandaxue',
+  '合肥工业大学': 'hefeigongyedaxue',
   '湖南大学': 'hunandaxue',
+  '湖南师范大学': 'hunanshifandaxue',
+  '华东理工大学': 'huadongligongdaxue',
   '华东师范大学': 'huadongshifandaxue',
-  '华南理工大学': 'huananligongdaxue',
+  '华南师范大学': 'huananshifandaxue',
   '华中科技大学': 'huazhongkejidaxue',
-  '吉林大学': 'jilindaxue',
+  '华中农业大学': 'huazhongnongyedaxue',
+  '暨南大学': 'jinandaxue',
+  '江南大学': 'jiangnandaxue',
   '江西财经大学': 'jiangxicaijingdaxue',
   '井冈山大学': 'jinggangshandaxue',
   '兰州大学': 'lanzhoudaxue',
+  '辽宁大学': 'liaoningdaxue',
   '南昌大学': 'nanchangdaxue',
   '南京大学': 'nanjingdaxue',
-  '南开大学': 'nankaidaxue',
+  '南京航空航天大学': 'nanjinghangkonghangtiandaxue',
+  '内蒙古大学': 'neimenggudaxue',
   '清华大学': 'qinghuadaxue',
   '厦门大学': 'xiamendaxue',
-  '山东大学': 'shandongdaxue',
+  '上海财经大学': 'shanghaicaijingdaxue',
   '上海交通大学': 'shanghaijiaotongdaxue',
+  '深圳大学': 'shenzhendaxue',
   '沈阳化工大学': 'shenyanghuagongdaxue',
   '四川大学': 'sichuandaxue',
-  '天津大学': 'tianjindaxue',
+  '四川农业大学': 'sichuannongyedaxue',
   '同济大学': 'tongjidaxue',
   '武汉大学': 'wuhandaxue',
+  '武汉理工大学': 'wuhanligongdaxue',
+  '西安电子科技大学': 'xiandianzikejidaxue',
   '西安交通大学': 'xianjiaotongdaxue',
+  '西北大学': 'xibeidaxue',
   '西北工业大学': 'xibeigongyedaxue',
   '西北农林科技大学': 'xibeinonglinkejidaxue',
+  '西南财经大学': 'xinancaijingdaxue',
+  '西南交通大学': 'xinanjiaotongdaxue',
+  '云南大学': 'yunnandaxue',
   '浙江大学': 'zhejiangdaxue',
+  '中国传媒大学': 'zhongguochuanmeidaxue',
   '中国海洋大学': 'zhongguohaiyangdaxue',
   '中国科学技术大学': 'zhongguokexuejishudaxue',
-  '中国农业大学': 'zhongguonongyedaxue',
   '中国人民大学': 'zhongguorenmindaxue',
+  '中南财经政法大学': 'zhongnancaijingzhengfadaxue',
   '中南大学': 'zhongnandaxue',
-  '中山大学': 'zhongshandaxue',
   '中央民族大学': 'zhongyangminzudaxue',
 };
 

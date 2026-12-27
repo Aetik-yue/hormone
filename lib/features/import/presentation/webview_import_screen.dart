@@ -315,7 +315,8 @@ class _WebviewImportScreenState extends ConsumerState<WebviewImportScreen> {
     final existingCourses = state.mode == ImportMode.merge
         ? ref.watch(scheduleCoursesProvider).valueOrNull ?? const <Course>[]
         : const <Course>[];
-    final conflictedNames = _conflictNames(state, existingCourses);
+    final (conflictedIndices, conflictedNames) =
+        _findConflicts(state, existingCourses);
     return Column(
       children: [
         Container(
@@ -346,23 +347,26 @@ class _WebviewImportScreenState extends ConsumerState<WebviewImportScreen> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: SegmentedButton<ImportMode>(
-            segments: const [
-              ButtonSegment(
-                value: ImportMode.replace,
-                icon: Icon(Icons.restart_alt, size: 18),
-                label: Text('替换'),
-              ),
-              ButtonSegment(
-                value: ImportMode.merge,
-                icon: Icon(Icons.library_add_outlined, size: 18),
-                label: Text('合并'),
-              ),
-            ],
-            selected: {state.mode},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) =>
-                ref.read(webviewImportProvider.notifier).setMode(s.first),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ImportMode>(
+              segments: const [
+                ButtonSegment(
+                  value: ImportMode.replace,
+                  icon: Icon(Icons.restart_alt, size: 18),
+                  label: Text('替换'),
+                ),
+                ButtonSegment(
+                  value: ImportMode.merge,
+                  icon: Icon(Icons.library_add_outlined, size: 18),
+                  label: Text('合并'),
+                ),
+              ],
+              selected: {state.mode},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) =>
+                  ref.read(webviewImportProvider.notifier).setMode(s.first),
+            ),
           ),
         ),
         Container(
@@ -411,6 +415,7 @@ class _WebviewImportScreenState extends ConsumerState<WebviewImportScreen> {
           child: ImportPreviewList(
             courses: state.courses,
             conflictedNames: conflictedNames,
+            conflictedIndices: conflictedIndices,
             onToggle: notifier.toggle,
           ),
         ),
@@ -418,28 +423,40 @@ class _WebviewImportScreenState extends ConsumerState<WebviewImportScreen> {
     );
   }
 
-  /// 返回存在时间冲突的已选课程名称集合（内部冲突 + 与现有课表冲突）。
-  Set<String> _conflictNames(
+  /// 返回存在时间冲突的已选课程下标集合与名称集合（内部冲突 + 与现有课表冲突）。
+  (Set<int>, Set<String>) _findConflicts(
     WebviewImportState state,
     List<Course> existingCourses,
   ) {
-    final selected = state.courses.where((c) => c.selected).toList();
+    final indices = <int>{};
     final names = <String>{};
-    for (var i = 0; i < selected.length; i++) {
-      for (var j = i + 1; j < selected.length; j++) {
-        if (coursesConflict(selected[i], selected[j])) {
+    final selectedIdx = [
+      for (var i = 0; i < state.courses.length; i++)
+        if (state.courses[i].selected) i,
+    ];
+    for (var a = 0; a < selectedIdx.length; a++) {
+      final ia = selectedIdx[a];
+      final ca = state.courses[ia];
+      for (var b = a + 1; b < selectedIdx.length; b++) {
+        final ib = selectedIdx[b];
+        final cb = state.courses[ib];
+        if (coursesConflict(ca, cb)) {
+          indices
+            ..add(ia)
+            ..add(ib);
           names
-            ..add(selected[i].name)
-            ..add(selected[j].name);
+            ..add(ca.name)
+            ..add(cb.name);
         }
       }
       for (final e in existingCourses) {
-        if (conflictsWithCourse(selected[i], e)) {
-          names.add(selected[i].name);
+        if (conflictsWithCourse(ca, e)) {
+          indices.add(ia);
+          names.add(ca.name);
         }
       }
     }
-    return names;
+    return (indices, names);
   }
 
   // ── 逻辑 ──
@@ -759,7 +776,9 @@ class _WebviewImportScreenState extends ConsumerState<WebviewImportScreen> {
   }
 
   Future<void> _importSelected() async {
-    final semester = ref.read(activeSemesterProvider).value;
+    final semester = ref.read(activeSemesterProvider).value ??
+        await ref.read(semesterRepositoryProvider).getActiveSemester();
+    if (!mounted) return;
     if (semester == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('请先创建学期')),
@@ -775,9 +794,13 @@ class _WebviewImportScreenState extends ConsumerState<WebviewImportScreen> {
     for (final c in state.courses.where((c) => c.selected)) {
       if (c.name.isEmpty || c.weeks.isEmpty) continue;
       // 教案上没有直接的时间，但节次时间表已知：startSection 对应开始时间，
-      // endSection 对应结束时间，补上后桌面小组件才能显示具体钟点。
-      final startTime = sectionTimes[c.startSection]?.startTime;
-      final endTime = sectionTimes[c.endSection]?.endTime;
+      // endSection 对应结束时间，补上后桌面小组件才能显示具体钟点；未配置时留 null。
+      final rawStart = sectionTimes[c.startSection]?.startTime;
+      final rawEnd = sectionTimes[c.endSection]?.endTime;
+      final startTime = (rawStart != null && rawStart.isNotEmpty)
+          ? rawStart
+          : null;
+      final endTime = (rawEnd != null && rawEnd.isNotEmpty) ? rawEnd : null;
       replacements.add(Course(
         id: uuid.v4(),
         semesterId: semester.id,
@@ -795,10 +818,19 @@ class _WebviewImportScreenState extends ConsumerState<WebviewImportScreen> {
     }
 
     if (replacements.isEmpty) return;
-    if (state.mode == ImportMode.merge) {
-      await repo.addCourses(semester.id, replacements);
-    } else {
-      await repo.replaceForSemester(semester.id, replacements);
+    try {
+      if (state.mode == ImportMode.merge) {
+        await repo.addCourses(semester.id, replacements);
+      } else {
+        await repo.replaceForSemester(semester.id, replacements);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('导入失败：$e')),
+        );
+      }
+      return;
     }
     final count = replacements.length;
 
