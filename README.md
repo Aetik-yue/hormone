@@ -1,16 +1,35 @@
-# Hormone 课表
+<p align="center">
+  <img src="assets/icon/icon.png" width="80" height="80" alt="Hormone 课表图标" />
+</p>
 
-[![CI](https://github.com/Aetik-yue/hormone/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Aetik-yue/hormone/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Aetik-yue/hormone)](https://github.com/Aetik-yue/hormone/releases/latest)
-[![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/Aetik-yue/hormone/releases/latest)
-[![Flutter](https://img.shields.io/badge/Flutter-Dart%203.7%2B-02569B?logo=flutter&logoColor=white)](pubspec.yaml)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](#开源许可)
+<h1 align="center">Hormone 课表</h1>
 
-一款简洁、轻量、无广告的 Android 大学课程表应用。把教务系统里的课表带到手机上，查看每周安排、设置课前提醒，也能手动添加课程、管理多个学期。
+<p align="center">
+  一款简洁、轻量、无广告的 Android 大学课程表应用。<br />
+  把教务系统里的课表带到手机上，离线可用，专注看清每一周的安排。
+</p>
 
-基于 Flutter 与 Material 3 构建，提供素纸浅色、墨石深色与跟随系统三种外观，以及低饱和莫兰迪课程色板。全部课程与学期保存在本地，离线即可查看；当前正式版为 **v1.3.1**，仅支持 **Android 7.0（API 24）及以上**。
+<p align="center">
+  <a href="https://github.com/Aetik-yue/hormone/actions/workflows/ci.yml"><img src="https://github.com/Aetik-yue/hormone/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="https://github.com/Aetik-yue/hormone/releases/latest"><img src="https://img.shields.io/github/v/release/Aetik-yue/hormone" alt="Release" /></a>
+  <a href="https://github.com/Aetik-yue/hormone/releases/latest"><img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0+" /></a>
+  <a href="pubspec.yaml"><img src="https://img.shields.io/badge/Flutter-Dart%203.7%2B-02569B?logo=flutter&logoColor=white" alt="Flutter" /></a>
+  <a href="#开源许可"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+</p>
 
-**[下载最新版](https://github.com/Aetik-yue/hormone/releases/latest)** · **[v1.3.1 更新日志](version/1.3.1/更新日志.md)** · **[全部版本记录](version)** · **[反馈问题](https://github.com/Aetik-yue/hormone/issues)**
+<p align="center">
+  <strong><a href="https://github.com/Aetik-yue/hormone/releases/latest">下载最新版</a></strong>
+  &nbsp;·&nbsp;
+  <strong><a href="version/1.3.1/更新日志.md">v1.3.1 更新日志</a></strong>
+  &nbsp;·&nbsp;
+  <strong><a href="version">全部版本记录</a></strong>
+  &nbsp;·&nbsp;
+  <strong><a href="https://github.com/Aetik-yue/hormone/issues">反馈问题</a></strong>
+</p>
+
+---
+
+基于 Flutter 与 Material 3 构建，提供素纸浅色、墨石深色与跟随系统三种外观，以及低饱和莫兰迪课程色板。全部课程与学期保存在本地，当前正式版为 **v1.3.1**，仅支持 **Android 7.0（API 24）及以上**。
 
 ## 界面预览
 
