@@ -532,6 +532,7 @@ class _SemesterSummaryCard extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(
                             widthFactor: progress,
+                            heightFactor: 1.0,
                             child: ColoredBox(color: theme.colorScheme.primary),
                           ),
                         ),

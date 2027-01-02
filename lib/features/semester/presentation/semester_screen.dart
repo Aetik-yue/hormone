@@ -257,6 +257,7 @@ class _SemesterCard extends StatelessWidget {
                                 alignment: Alignment.centerLeft,
                                 child: FractionallySizedBox(
                                   widthFactor: progress,
+                                  heightFactor: 1.0,
                                   child: ColoredBox(
                                     color: isActive
                                         ? theme.colorScheme.primary
